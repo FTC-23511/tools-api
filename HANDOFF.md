@@ -7,6 +7,23 @@ otherwise take an hour of re-deriving.
 
 ---
 
+## Session update — 2026-10-29
+
+**Site copy rewritten (frontend `89bea21`).** Every user-facing string in
+`app/*.jsx` was rewritten in plain, conversational English at George's
+request: no em dashes anywhere (comments included), no "X, not Y"
+constructions, no setup lines like "Two things to know:", and no points
+repeated across a screen. Empty table cells now show an en dash (`–`)
+instead of an em dash. Keep new copy in this style. George asked for
+"Free of charge." on the landing CTA specifically; leave it as written.
+The Settings roster note now says Viewers can upload receipts, matching
+the VIEWER change.
+
+**`dist-deploy.zip` is rebuilt and ready, not yet confirmed deployed.**
+Same manual drag-into-Cloudflare-Pages step as always (project `parts`).
+
+---
+
 ## Session update — 2026-09-16 (supersedes stale bits below)
 
 **Everything from the 2026-09-15 entries below is deployed and confirmed
