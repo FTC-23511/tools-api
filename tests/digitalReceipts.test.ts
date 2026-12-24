@@ -138,6 +138,18 @@ describe('HTML order confirmation emails', () => {
     expect(parsed!.items[0].quantity).toBe(2);
   });
 
+  // Table cells wrap at 60 characters unless told not to, which used to leave
+  // only the tail of a longer title as the item's name.
+  it.each([
+    'uxcell M3x10mm 304 Stainless Steel Hex Socket Head Cap Screws Bolts 50pcs',
+    'MECCANIXITY GT2 Timing Belt 6mm Width 200mm Closed Loop for 3D Printer Pulley 5Pcs',
+  ])('keeps the whole of a long product name: %s', (name) => {
+    const text = htmlToText(
+      `<table><tr><td>${name}</td></tr><tr><td>Qty: 2</td></tr><tr><td>$9.99</td></tr></table>`,
+    );
+    expect(getVendorParser('OTHER')(text, 'OTHER')?.items).toMatchObject([{ name, quantity: 2 }]);
+  });
+
   it('drops link URLs, which otherwise pollute item names', () => {
     expect(htmlToText(html)).not.toContain('tracking.example.com');
   });

@@ -70,7 +70,7 @@ export function parseGenericItemLine(line: string): ParsedLineItem | null {
     return null;
   }
 
-  const moneyMatches = [...line.matchAll(/\$?\s?[\d,]+\.\d{2}/g)].map((m) => m[0]);
+  const moneyMatches = moneyIn(line);
   // Need at least one price to consider it a purchasable line.
   if (moneyMatches.length === 0) return null;
 
@@ -89,7 +89,13 @@ export function parseGenericItemLine(line: string): ParsedLineItem | null {
   return { rawText: line, name, quantity: quantity > 0 ? quantity : 1, unitPrice, lineTotal };
 }
 
-const MONEY = /\$?\s?[\d,]+\.\d{2}/g;
+/**
+ * A price. Two decimals alone aren't enough: product names carry sizes such as
+ * "M2.6 x 0.45mm" or "0.25mm Thickness", and reading one as money both records a
+ * wrong price and strips the size out of the name.
+ */
+export const MONEY =
+  /(?<!\bM\d{1,2}(?:\.\d)?\s*[-x×]\s*)\$?\s?[\d,]+\.\d{2}(?!\d|[ \t]?(?:mm|cm)\b|in\b|["”″])/gi;
 
 /**
  * Lines that mark the end of the item list, or are never items themselves.

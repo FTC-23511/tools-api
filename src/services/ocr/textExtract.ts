@@ -24,7 +24,13 @@ export function htmlToText(html: string): string {
       { selector: 'a', options: { ignoreHref: true } },
       { selector: 'img', format: 'skip' },
       // One line per cell rather than tab-separated columns.
-      { selector: 'table', format: 'dataTable', options: { colSpacing: 0, rowSpacing: 0 } },
+      // Cells wrap at 60 characters by default, which splits a long product name
+      // and leaves the parser with only a piece of it.
+      {
+        selector: 'table',
+        format: 'dataTable',
+        options: { colSpacing: 0, rowSpacing: 0, maxColumnWidth: Infinity },
+      },
     ],
   });
 }

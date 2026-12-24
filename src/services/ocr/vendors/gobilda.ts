@@ -1,5 +1,5 @@
 import type { ParsedLineItem, VendorParser } from '../types.js';
-import { findOrderTotal, findPurchaseDate, parseBySku, parseMoney, toLines } from './common.js';
+import { findOrderTotal, findPurchaseDate, MONEY, parseBySku, parseMoney, toLines } from './common.js';
 
 // goBILDA SKUs look like 5203-2402-0027 (three hyphen-separated numeric groups).
 const GOBILDA_SKU = /\b\d{4}-\d{4}-\d{3,4}\b/;
@@ -34,7 +34,6 @@ const TABLE_END = /^(sub\s*total|grand\s*total)\b/i;
 // resale part number.
 const ROW_START = /^(\d{1,3})\s+(\d{4}-\d{4}-\d{0,4}|\d{9,12})(?=\s|$)/;
 const PRICE_PAIR = /\$?\s?([\d,]+\.\d{2})\s+\$?\s?([\d,]+\.\d{2})\s*$/;
-const ANY_MONEY = /\$?\s?([\d,]+\.\d{2})/g;
 const SKU_IN_TEXT = /\b\d{4}-\d{4}-\d{3,4}\b|\b\d{9,12}\b/;
 
 /**
@@ -63,12 +62,12 @@ function parseInvoiceRecord(record: string[]): ParsedLineItem | null {
     unitPrice = parseMoney(pair[1]);
     lineTotal = parseMoney(pair[2]);
   } else {
-    const money = [...joined.matchAll(ANY_MONEY)].map((m) => parseMoney(m[1]));
+    const money = [...joined.matchAll(MONEY)].map((m) => parseMoney(m[0]));
     lineTotal = money.at(-1);
     unitPrice = money.length > 1 ? money.at(-2) : lineTotal;
   }
 
-  const beforePrice = joined.replace(ANY_MONEY, ' ').replace(/\s{2,}/g, ' ').trim();
+  const beforePrice = joined.replace(MONEY, ' ').replace(/\s{2,}/g, ' ').trim();
   const sku = beforePrice.match(SKU_IN_TEXT)?.[0];
 
   let name = beforePrice
