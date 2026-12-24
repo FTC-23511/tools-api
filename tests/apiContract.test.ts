@@ -124,6 +124,10 @@ describe('API contract', () => {
       ['PATCH', '/api/v1/auth/password', { currentPassword: 'a', newPassword: 'long-enough-pw' }],
       ['PATCH', '/api/v1/auth/profile', { displayName: 'Alex Chen' }],
       ['DELETE', '/api/v1/receipts/some-id', undefined],
+      ['GET', '/api/v1/belts', undefined],
+      ['POST', '/api/v1/belts', { pitchMm: 2, lengthMm: 200, quantity: 5 }],
+      ['PATCH', '/api/v1/belts/some-id', { quantity: 5 }],
+      ['DELETE', '/api/v1/belts/some-id', undefined],
       [
         'POST',
         '/api/v1/receipts',

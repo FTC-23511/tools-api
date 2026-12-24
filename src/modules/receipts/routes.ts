@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import type { Prisma, Vendor } from '@prisma/client';
@@ -17,6 +18,7 @@ import { getTeamAnthropicApiKey } from '../../lib/teamAnthropicKey.js';
 import { looksLikeHtml } from '../../services/ocr/textExtract.js';
 import type { ExtractionResult, ReceiptInput } from '../../services/ocr/types.js';
 import { matchLineItems } from '../../services/partMatch.js';
+import { buildBeltEntries, resyncLine } from '../../services/sizeCatalog/sync.js';
 import {
   confirmBody,
   confirmResult,
@@ -71,7 +73,20 @@ async function storeExtraction(params: {
 }) {
   const { receiptId, teamId, vendor, extraction } = params;
 
-  const matched = await matchLineItems(extraction.parsed.items, vendor, teamId);
+  // Ids are assigned up front so catalog entries can point at their line within
+  // the same batch transaction.
+  const matched = (await matchLineItems(extraction.parsed.items, vendor, teamId)).map((line) => ({
+    ...line,
+    id: randomUUID(),
+  }));
+  const source = {
+    receiptId,
+    teamId,
+    vendor,
+    method: extraction.method,
+    rawText: extraction.rawText,
+  };
+  const beltEntries = await buildBeltEntries(source, matched);
 
   await prisma.$transaction([
     prisma.receipt.update({
@@ -94,6 +109,7 @@ async function storeExtraction(params: {
     ...matched.map((line) =>
       prisma.receiptLineItem.create({
         data: {
+          id: line.id,
           receiptId,
           rawText: line.rawText ?? null,
           parsedName: line.name,
@@ -106,6 +122,7 @@ async function storeExtraction(params: {
         },
       }),
     ),
+    prisma.beltEntry.createMany({ data: beltEntries }),
   ]);
 }
 
@@ -387,7 +404,7 @@ const routes = async (app: FastifyInstance) => {
         summary: 'Delete a receipt (e.g. the wrong file, or a bad parse)',
         description:
           'Removes the receipt, its parsed line items, and its stored file. Any inventory or ' +
-          'expense entries a *confirmed* receipt already produced are left untouched — those ' +
+          'expense or belt entries a *confirmed* receipt already produced are left untouched — those ' +
           'are separate records that outlive the receipt on purpose (see ExpenseEntry). ' +
           'Use this to clear a mistaken upload or an unusable parse before confirming.',
         security: [{ bearerAuth: [] }],
@@ -398,13 +415,20 @@ const routes = async (app: FastifyInstance) => {
     async (req, reply) => {
       const receipt = await prisma.receipt.findFirst({
         where: { id: req.params.id, teamId: req.auth!.teamId! },
-        select: { id: true, filePath: true },
+        select: { id: true, filePath: true, status: true },
       });
       if (!receipt) throw notFound('Receipt not found');
 
       // Delete the row first — a leftover storage object is harmless, a receipt
       // that can't be cleared because its file delete failed is not.
-      await prisma.receipt.delete({ where: { id: receipt.id } });
+      // Belts from a receipt nobody confirmed go with it, since deleting is how a
+      // mistaken upload is undone. A confirmed receipt's belts were really bought.
+      await prisma.$transaction([
+        ...(receipt.status === 'CONFIRMED'
+          ? []
+          : [prisma.beltEntry.deleteMany({ where: { receiptId: receipt.id } })]),
+        prisma.receipt.delete({ where: { id: receipt.id } }),
+      ]);
 
       if (receipt.filePath && supabaseStorageEnabled) {
         try {
@@ -458,10 +482,14 @@ const routes = async (app: FastifyInstance) => {
         }
       }
 
-      const updated = await prisma.receiptLineItem.update({
-        where: { id: line.id },
-        data,
-        include: receiptLineInclude,
+      const updated = await prisma.$transaction(async (tx) => {
+        await tx.receiptLineItem.update({ where: { id: line.id }, data });
+        // A corrected name, match or quantity can change what size this is.
+        await resyncLine(tx, line.id, { quantityCorrected: req.body.quantity !== undefined });
+        return tx.receiptLineItem.findUniqueOrThrow({
+          where: { id: line.id },
+          include: receiptLineInclude,
+        });
       });
       return serializeLine(updated);
     },

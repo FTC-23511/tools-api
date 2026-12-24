@@ -6,6 +6,7 @@ import { getVendorParser } from './vendors/index.js';
 import { parseWithClaude } from './claudeVision.js';
 import { parseTextWithClaude } from './claudeText.js';
 import { htmlToText, normalizeWhitespace, pdfToText } from './textExtract.js';
+import { extractProductLinks, linkForItem } from '../sizeCatalog/source.js';
 import type { ExtractionResult, ParsedReceipt, ReceiptInput } from './types.js';
 
 const TESSERACT_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
@@ -123,13 +124,21 @@ export async function runReceiptExtraction(
     case 'text':
       return parseDigitalText(normalizeWhitespace(input.text), input.vendor, 'PASTED_TEXT', apiKey);
 
-    case 'html':
-      return parseDigitalText(
+    case 'html': {
+      const result = await parseDigitalText(
         normalizeWhitespace(htmlToText(input.html)),
         input.vendor,
         'PASTED_HTML',
         apiKey,
       );
+      // htmlToText drops links so they can't confuse the parsers; put each
+      // item's own product link back afterwards.
+      const links = extractProductLinks(input.html);
+      for (const item of result.parsed.items) {
+        item.productUrl ??= linkForItem(item.name, links);
+      }
+      return result;
+    }
 
     case 'pdf': {
       const text = await pdfToText(input.buffer);

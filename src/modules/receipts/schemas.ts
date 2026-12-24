@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { beltSummarySchema } from '../belts/schemas.js';
 
 export const vendorSchema = z.enum([
   'GOBILDA',
@@ -58,6 +59,12 @@ export const lineItemSchema = z.object({
   matchConfidence: z.number(),
   applied: z.boolean(),
   matchedPart: matchedPartSummary,
+  /**
+   * The belt catalog entry this line created, or null if it isn't a belt. A
+   * non-empty `needsReview` means the uploader should be asked right away;
+   * send the answer to PATCH /belts/:id.
+   */
+  belt: beltSummarySchema.nullable(),
 });
 
 export const receiptSchema = z.object({

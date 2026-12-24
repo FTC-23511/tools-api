@@ -200,7 +200,15 @@ export function parseBlockItem(block: string[], sku?: string): ParsedLineItem | 
   if (name.length < 2) name = sku ?? '';
   if (!name) return null;
 
-  return { rawText: block.join(' | '), sku, name, quantity, unitPrice, lineTotal };
+  return {
+    rawText: block.join(' | '),
+    sku,
+    name,
+    quantity,
+    quantityStated: Boolean(rawQty && Number(rawQty) > 0),
+    unitPrice,
+    lineTotal,
+  };
 }
 
 /**

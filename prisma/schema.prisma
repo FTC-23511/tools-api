@@ -95,6 +95,7 @@ model Team {
   createdParts   Part[]          @relation("PartCreatedByTeam")
   expenseEntries ExpenseEntry[]
   notifications  Notification[]
+  beltEntries    BeltEntry[]
 }
 
 model User {
@@ -240,6 +241,7 @@ model Receipt {
 
   lineItems      ReceiptLineItem[]
   expenseEntries ExpenseEntry[]
+  beltEntries    BeltEntry[]
 
   @@index([teamId])
 }
@@ -261,6 +263,61 @@ model ReceiptLineItem {
   matchedPartId String?
   matchedPart   Part?   @relation(fields: [matchedPartId], references: [id])
 
+  beltEntry BeltEntry?
+
+  @@index([receiptId])
+}
+
+// ─────────────────────────── Size catalogs ───────────────────────────
+
+// One row per purchase of one belt size, added automatically when a receipt is
+// read (see src/services/sizeCatalog/sync.ts) or by hand. GET /belts adds these
+// up into its pitch -> length list, so "how many do we have, who made them and
+// where do we reorder" all come from the purchases themselves.
+//
+// Deliberately separate from InventoryItem: that counts units of one library
+// part, and most belts are bought from stores whose listings are not in the
+// library at all.
+model BeltEntry {
+  id String @id @default(cuid())
+
+  // Null pitch or length means the listing didn't say. The entry then waits in
+  // `needsReview` for someone to fill it in rather than being dropped.
+  pitchMm   Int?
+  profile   String? // GT2 | HTD
+  lengthMm  Decimal? @db.Decimal(8, 2)
+  widthMm   Decimal? @db.Decimal(6, 2)
+  teeth     Int?
+  openEnded Boolean  @default(false) // cut length rather than a closed loop
+
+  name       String // the listing as printed on the receipt
+  brand      String?
+  productUrl String?
+
+  // Individual belts, not packs. Null until someone verifies it, which happens
+  // whenever `quantityDoubts` is non-empty.
+  quantity       Int?
+  orderQuantity  Int      @default(1)
+  packSize       Int?
+  quantityDoubts String[] @default([])
+  // Set once a person has edited or verified the row; re-reading the receipt
+  // line never overwrites it after that.
+  confirmedByUser Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  teamId String
+  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  // SetNull: a confirmed receipt can be deleted without losing the belts it
+  // bought, the same as inventory and expenses.
+  receiptId  String?
+  receipt    Receipt?         @relation(fields: [receiptId], references: [id], onDelete: SetNull)
+  lineItemId String?          @unique
+  lineItem   ReceiptLineItem? @relation(fields: [lineItemId], references: [id], onDelete: SetNull)
+
+  @@index([teamId, pitchMm, lengthMm])
   @@index([receiptId])
 }
 

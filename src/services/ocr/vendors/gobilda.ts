@@ -84,6 +84,7 @@ function parseInvoiceRecord(record: string[]): ParsedLineItem | null {
     sku,
     name,
     quantity: quantity > 0 ? quantity : 1,
+    quantityStated: quantity > 0,
     unitPrice,
     lineTotal,
   };
@@ -172,11 +173,13 @@ function parseStackedEmail(lines: string[]): ParsedLineItem[] {
     let unitPrice: number | undefined;
     let lineTotal: number | undefined;
     let quantity = 1;
+    let quantityStated = false;
     for (let j = i + 1; j < lines.length && j < i + 8; j++) {
       if (STACKED_SKU_LINE.test(lines[j]) || STACKED_END.test(lines[j])) break;
       const qty = lines[j].match(QTY_LINE);
       if (qty) {
         quantity = Number(qty[1]) || 1;
+        quantityStated = Number(qty[1]) > 0;
         continue;
       }
       const money = lines[j].match(MONEY_ONLY);
@@ -192,6 +195,7 @@ function parseStackedEmail(lines: string[]): ParsedLineItem[] {
       sku,
       name,
       quantity,
+      quantityStated,
       unitPrice,
       lineTotal: lineTotal ?? unitPrice,
     });

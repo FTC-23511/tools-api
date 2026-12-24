@@ -32,11 +32,11 @@ export function buildReceiptPrompt(vendor: Vendor, source: 'text' | 'image'): st
     '  "orderTotal": number | null,',
     '  "purchasedAt": string | null,   // ISO 8601 date if visible, else null',
     '  "items": [',
-    '    { "sku": string | null, "name": string, "quantity": number, "unitPrice": number | null, "lineTotal": number | null }',
+    '    { "sku": string | null, "name": string, "quantity": number | null, "unitPrice": number | null, "lineTotal": number | null }',
     '  ]',
     '}',
     '',
-    'Rules: exclude shipping, tax, discounts, and subtotal/total lines from "items". Use the vendor part number for "sku" when present. If quantity is not shown, use 1. Numbers must be plain (no "$" or commas).',
+    'Rules: exclude shipping, tax, discounts, and subtotal/total lines from "items". Use the vendor part number for "sku" when present. "quantity" is how many of the listing were ordered, never the pack size in its name; if it is not shown, use null. Keep pack sizes and dimensions in "name" exactly as printed. Numbers must be plain (no "$" or commas).',
   ].join('\n');
 }
 
@@ -74,6 +74,7 @@ export function coerceParsedReceipt(parsed: unknown, vendor: Vendor): ParsedRece
       sku: item.sku ?? undefined,
       name: (item.name ?? '').trim(),
       quantity: item.quantity && item.quantity > 0 ? Math.round(item.quantity) : 1,
+      quantityStated: Boolean(item.quantity && item.quantity > 0),
       unitPrice: item.unitPrice ?? undefined,
       lineTotal: item.lineTotal ?? undefined,
     }));

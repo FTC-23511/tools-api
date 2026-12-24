@@ -8,6 +8,13 @@ export interface ParsedLineItem {
   /** Human-readable item name. */
   name: string;
   quantity: number;
+  /**
+   * True when the receipt actually printed this quantity. Absent when it was
+   * assumed to be 1, which the belt and screw catalogs treat as worth checking.
+   */
+  quantityStated?: boolean;
+  /** Clean product page link, when the source carried one. */
+  productUrl?: string;
   unitPrice?: number;
   lineTotal?: number;
 }

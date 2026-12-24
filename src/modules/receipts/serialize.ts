@@ -1,6 +1,8 @@
 import type { Prisma } from '@prisma/client';
+import { summarizeBeltEntry } from '../belts/service.js';
 
 const lineInclude = {
+  beltEntry: true,
   matchedPart: { include: { manufacturer: { select: { name: true } } } },
 } satisfies Prisma.ReceiptLineItemInclude;
 
@@ -23,6 +25,7 @@ export function serializeLine(
     lineTotal: dec(line.lineTotal),
     matchConfidence: line.matchConfidence,
     applied: line.applied,
+    belt: line.beltEntry ? summarizeBeltEntry(line.beltEntry) : null,
     matchedPart: line.matchedPart
       ? {
           id: line.matchedPart.id,
