@@ -1,7 +1,8 @@
 import type { ExtractionMethod, Prisma, Vendor } from '@prisma/client';
 import { prisma } from '../../lib/prisma.js';
-import { parseBeltSpec, type BeltSpec } from './belts.js';
+import { parseBeltSpec } from './belts.js';
 import { readQuantity } from './quantity.js';
+import { parseScrewSpec } from './screws.js';
 import { detectBrand, urlInText } from './source.js';
 
 /**
@@ -62,16 +63,36 @@ export function readPurchase(source: ReceiptSource, line: CatalogLine, part: Mat
   };
 }
 
-const isComplete = (spec: BeltSpec) => spec.pitchMm !== null && spec.lengthMm !== null;
+type EntryArgs = [source: ReceiptSource, line: CatalogLine, part: MatchedPart | null];
 
-/** Build one belt entry, or null when the line isn't a belt. */
-export function toBeltEntry(source: ReceiptSource, line: CatalogLine, part: MatchedPart | null) {
+/**
+ * Build one catalog's entry for a line, or null when it isn't that kind of
+ * thing. `sizeFields` are the ones the catalog can't list an entry without.
+ */
+function toEntry<Spec extends object>(
+  parse: (name: string) => Spec | null,
+  sizeFields: Array<keyof Spec>,
+  [source, line, part]: EntryArgs,
+) {
   // The library's own name is cleaner than anything read off a receipt.
   const specs = [part?.name, line.name]
-    .map((name) => (name ? parseBeltSpec(name) : null))
+    .map((name) => (name ? parse(name) : null))
     .filter((spec) => spec !== null);
+  const isComplete = (spec: Spec) => sizeFields.every((field) => spec[field] !== null);
   const spec = specs.find(isComplete) ?? specs[0];
   return spec ? { ...readPurchase(source, line, part), ...spec } : null;
+}
+
+export const toBeltEntry = (...args: EntryArgs) =>
+  toEntry(parseBeltSpec, ['pitchMm', 'lengthMm'], args);
+
+export const toScrewEntry = (...args: EntryArgs) =>
+  toEntry(parseScrewSpec, ['thread', 'lengthMm'], args);
+
+/** A line is at most one kind of thing, so a belt is never also tried as a screw. */
+function toCatalogEntry(...args: EntryArgs) {
+  const belt = toBeltEntry(...args);
+  return { belt, screw: belt ? null : toScrewEntry(...args) };
 }
 
 /**
@@ -101,11 +122,13 @@ async function certainParts(
 }
 
 /** Entries for a freshly read receipt, for the caller to insert. */
-export async function buildBeltEntries(source: ReceiptSource, lines: CatalogLine[]) {
+export async function buildCatalogEntries(source: ReceiptSource, lines: CatalogLine[]) {
   const parts = await certainParts(prisma, lines);
-  return lines
-    .map((line) => toBeltEntry(source, line, parts.get(line.id) ?? null))
-    .filter((entry) => entry !== null);
+  const entries = lines.map((line) => toCatalogEntry(source, line, parts.get(line.id) ?? null));
+  return {
+    beltEntries: entries.map((e) => e.belt).filter((entry) => entry !== null),
+    screwEntries: entries.map((e) => e.screw).filter((entry) => entry !== null),
+  };
 }
 
 /**
@@ -119,9 +142,10 @@ export async function resyncLine(
 ): Promise<void> {
   const row = await tx.receiptLineItem.findUniqueOrThrow({
     where: { id: lineId },
-    include: { receipt: true, beltEntry: true },
+    include: { receipt: true, beltEntry: true, screwEntry: true },
   });
-  const { receipt, beltEntry } = row;
+  const { receipt, beltEntry, screwEntry } = row;
+  if (beltEntry?.confirmedByUser || screwEntry?.confirmedByUser) return;
 
   const source: ReceiptSource = {
     receiptId: receipt.id,
@@ -130,9 +154,8 @@ export async function resyncLine(
     method: receipt.method,
     rawText: receipt.rawText,
   };
-  const lineFor = (
-    entry: { quantityDoubts: string[]; productUrl: string | null } | null,
-  ): CatalogLine => ({
+  const previous = beltEntry ?? screwEntry;
+  const line: CatalogLine = {
     id: row.id,
     name: row.parsedName,
     rawText: row.rawText,
@@ -141,20 +164,17 @@ export async function resyncLine(
     // carry the earlier answer forward. No earlier entry means not known.
     quantityStated:
       opts.quantityCorrected ||
-      (entry !== null && !entry.quantityDoubts.includes('ORDER_QUANTITY_MISSING')),
-    productUrl: entry?.productUrl ?? undefined,
+      (previous !== null && !previous.quantityDoubts.includes('ORDER_QUANTITY_MISSING')),
+    productUrl: previous?.productUrl ?? undefined,
     matchedPartId: row.matchedPartId,
     matchConfidence: row.matchConfidence,
-  });
+  };
 
-  if (!beltEntry?.confirmedByUser) {
-    const line = lineFor(beltEntry);
-    const part = (await certainParts(tx, [line])).get(line.id) ?? null;
-    const data = toBeltEntry(source, line, part);
-    if (data) {
-      await tx.beltEntry.upsert({ where: { lineItemId: lineId }, create: data, update: data });
-    } else if (beltEntry) {
-      await tx.beltEntry.delete({ where: { id: beltEntry.id } });
-    }
-  }
+  const part = (await certainParts(tx, [line])).get(line.id) ?? null;
+  const { belt, screw } = toCatalogEntry(source, line, part);
+  const where = { lineItemId: lineId };
+  if (belt) await tx.beltEntry.upsert({ where, create: belt, update: belt });
+  else if (beltEntry) await tx.beltEntry.delete({ where });
+  if (screw) await tx.screwEntry.upsert({ where, create: screw, update: screw });
+  else if (screwEntry) await tx.screwEntry.delete({ where });
 }

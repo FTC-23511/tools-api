@@ -18,7 +18,7 @@ import { getTeamAnthropicApiKey } from '../../lib/teamAnthropicKey.js';
 import { looksLikeHtml } from '../../services/ocr/textExtract.js';
 import type { ExtractionResult, ReceiptInput } from '../../services/ocr/types.js';
 import { matchLineItems } from '../../services/partMatch.js';
-import { buildBeltEntries, resyncLine } from '../../services/sizeCatalog/sync.js';
+import { buildCatalogEntries, resyncLine } from '../../services/sizeCatalog/sync.js';
 import {
   confirmBody,
   confirmResult,
@@ -86,7 +86,7 @@ async function storeExtraction(params: {
     method: extraction.method,
     rawText: extraction.rawText,
   };
-  const beltEntries = await buildBeltEntries(source, matched);
+  const { beltEntries, screwEntries } = await buildCatalogEntries(source, matched);
 
   await prisma.$transaction([
     prisma.receipt.update({
@@ -123,6 +123,7 @@ async function storeExtraction(params: {
       }),
     ),
     prisma.beltEntry.createMany({ data: beltEntries }),
+    prisma.screwEntry.createMany({ data: screwEntries }),
   ]);
 }
 
@@ -404,7 +405,7 @@ const routes = async (app: FastifyInstance) => {
         summary: 'Delete a receipt (e.g. the wrong file, or a bad parse)',
         description:
           'Removes the receipt, its parsed line items, and its stored file. Any inventory or ' +
-          'expense or belt entries a *confirmed* receipt already produced are left untouched — those ' +
+          'expense, belt or screw entries a *confirmed* receipt already produced are left untouched — those ' +
           'are separate records that outlive the receipt on purpose (see ExpenseEntry). ' +
           'Use this to clear a mistaken upload or an unusable parse before confirming.',
         security: [{ bearerAuth: [] }],
@@ -421,12 +422,15 @@ const routes = async (app: FastifyInstance) => {
 
       // Delete the row first — a leftover storage object is harmless, a receipt
       // that can't be cleared because its file delete failed is not.
-      // Belts from a receipt nobody confirmed go with it, since deleting is how a
-      // mistaken upload is undone. A confirmed receipt's belts were really bought.
+      // Belts and screws from a receipt nobody confirmed go with it, since deleting
+      // is how a mistaken upload is undone. A confirmed receipt's were really bought.
       await prisma.$transaction([
         ...(receipt.status === 'CONFIRMED'
           ? []
-          : [prisma.beltEntry.deleteMany({ where: { receiptId: receipt.id } })]),
+          : [
+              prisma.beltEntry.deleteMany({ where: { receiptId: receipt.id } }),
+              prisma.screwEntry.deleteMany({ where: { receiptId: receipt.id } }),
+            ]),
         prisma.receipt.delete({ where: { id: receipt.id } }),
       ]);
 

@@ -128,6 +128,10 @@ describe('API contract', () => {
       ['POST', '/api/v1/belts', { pitchMm: 2, lengthMm: 200, quantity: 5 }],
       ['PATCH', '/api/v1/belts/some-id', { quantity: 5 }],
       ['DELETE', '/api/v1/belts/some-id', undefined],
+      ['GET', '/api/v1/screws', undefined],
+      ['POST', '/api/v1/screws', { thread: 'M4', lengthMm: 12, quantity: 25 }],
+      ['PATCH', '/api/v1/screws/some-id', { quantity: 25 }],
+      ['DELETE', '/api/v1/screws/some-id', undefined],
       [
         'POST',
         '/api/v1/receipts',

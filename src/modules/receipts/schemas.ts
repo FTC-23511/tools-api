@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { beltSummarySchema } from '../belts/schemas.js';
+import { screwSummarySchema } from '../screws/schemas.js';
 
 export const vendorSchema = z.enum([
   'GOBILDA',
@@ -65,6 +66,8 @@ export const lineItemSchema = z.object({
    * send the answer to PATCH /belts/:id.
    */
   belt: beltSummarySchema.nullable(),
+  /** The same for the screw catalog; answers go to PATCH /screws/:id. */
+  screw: screwSummarySchema.nullable(),
 });
 
 export const receiptSchema = z.object({

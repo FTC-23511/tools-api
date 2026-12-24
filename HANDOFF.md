@@ -7,6 +7,32 @@ otherwise take an hour of re-deriving.
 
 ---
 
+## Session update: 2026-12-24 (branch `beta`, not pushed or deployed)
+
+**Belt and screw catalogs, backend only.** `GET /belts` lists a team's belts by
+pitch (2, 3, 5mm) then length. `GET /screws` lists screws by thread, head type,
+then length. Both fill themselves in when a receipt is read, before anyone
+confirms it. Code is in `src/services/sizeCatalog/`.
+
+- **Run the two `20261224*` migrations BEFORE deploying this code.** Receipt
+  reads join the new tables, so without them every receipt request fails. The
+  migrations only add tables, so running them early is safe for the old code.
+  They have only been run on a throwaway Postgres, never on Supabase.
+- Counts are individual pieces, not packs. When the pack size or order quantity
+  is missing, conflicting, or read from a photo, `quantity` stays null and the
+  entry sits in `needsReview` until a TEAM_ADMIN sends PATCH.
+- These counts are separate from `InventoryItem`, which counts library parts.
+- Receipts read before this change are not in the catalogs. There is no backfill.
+- Two receipt reading bugs were fixed on the way: long names in HTML emails were
+  cut off at 60 characters, and sizes like "0.45mm" were read as prices.
+
+**Still to do:** the frontend. Its source was not on the machine this was built
+on. It needs belt and screw pages, a prompt after upload for any receipt line
+whose `belt.needsReview` or `screw.needsReview` is not empty, the copy pass
+based on the brand docs, and the UI improvements.
+
+---
+
 ## Session update — 2026-10-29
 
 **Site copy rewritten (frontend `89bea21`).** Every user-facing string in

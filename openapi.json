@@ -2910,6 +2910,78 @@
                             ],
                             "additionalProperties": false,
                             "nullable": true
+                          },
+                          "screw": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "thread": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "headType": {
+                                "type": "string",
+                                "enum": [
+                                  "SOCKET",
+                                  "BUTTON",
+                                  "FLAT",
+                                  "PAN",
+                                  "HEX",
+                                  "SET",
+                                  "THREAD_FORMING"
+                                ],
+                                "nullable": true
+                              },
+                              "lengthMm": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "quantity": {
+                                "type": "integer",
+                                "nullable": true
+                              },
+                              "suggestedQuantity": {
+                                "type": "integer"
+                              },
+                              "quantityDoubts": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "PACK_SIZE_MISSING",
+                                    "PACK_SIZE_CONFLICT",
+                                    "ORDER_QUANTITY_MISSING",
+                                    "ORDER_QUANTITY_MATCHES_PACK",
+                                    "READ_FROM_PHOTO"
+                                  ]
+                                }
+                              },
+                              "needsReview": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "QUANTITY",
+                                    "THREAD",
+                                    "LENGTH"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "thread",
+                              "headType",
+                              "lengthMm",
+                              "quantity",
+                              "suggestedQuantity",
+                              "quantityDoubts",
+                              "needsReview"
+                            ],
+                            "additionalProperties": false,
+                            "nullable": true
                           }
                         },
                         "required": [
@@ -2923,7 +2995,8 @@
                           "matchConfidence",
                           "applied",
                           "matchedPart",
-                          "belt"
+                          "belt",
+                          "screw"
                         ],
                         "additionalProperties": false
                       }
@@ -3284,6 +3357,78 @@
                             ],
                             "additionalProperties": false,
                             "nullable": true
+                          },
+                          "screw": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "thread": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "headType": {
+                                "type": "string",
+                                "enum": [
+                                  "SOCKET",
+                                  "BUTTON",
+                                  "FLAT",
+                                  "PAN",
+                                  "HEX",
+                                  "SET",
+                                  "THREAD_FORMING"
+                                ],
+                                "nullable": true
+                              },
+                              "lengthMm": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "quantity": {
+                                "type": "integer",
+                                "nullable": true
+                              },
+                              "suggestedQuantity": {
+                                "type": "integer"
+                              },
+                              "quantityDoubts": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "PACK_SIZE_MISSING",
+                                    "PACK_SIZE_CONFLICT",
+                                    "ORDER_QUANTITY_MISSING",
+                                    "ORDER_QUANTITY_MATCHES_PACK",
+                                    "READ_FROM_PHOTO"
+                                  ]
+                                }
+                              },
+                              "needsReview": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "QUANTITY",
+                                    "THREAD",
+                                    "LENGTH"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "thread",
+                              "headType",
+                              "lengthMm",
+                              "quantity",
+                              "suggestedQuantity",
+                              "quantityDoubts",
+                              "needsReview"
+                            ],
+                            "additionalProperties": false,
+                            "nullable": true
                           }
                         },
                         "required": [
@@ -3297,7 +3442,8 @@
                           "matchConfidence",
                           "applied",
                           "matchedPart",
-                          "belt"
+                          "belt",
+                          "screw"
                         ],
                         "additionalProperties": false
                       }
@@ -3522,6 +3668,78 @@
                             ],
                             "additionalProperties": false,
                             "nullable": true
+                          },
+                          "screw": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "thread": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "headType": {
+                                "type": "string",
+                                "enum": [
+                                  "SOCKET",
+                                  "BUTTON",
+                                  "FLAT",
+                                  "PAN",
+                                  "HEX",
+                                  "SET",
+                                  "THREAD_FORMING"
+                                ],
+                                "nullable": true
+                              },
+                              "lengthMm": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "quantity": {
+                                "type": "integer",
+                                "nullable": true
+                              },
+                              "suggestedQuantity": {
+                                "type": "integer"
+                              },
+                              "quantityDoubts": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "PACK_SIZE_MISSING",
+                                    "PACK_SIZE_CONFLICT",
+                                    "ORDER_QUANTITY_MISSING",
+                                    "ORDER_QUANTITY_MATCHES_PACK",
+                                    "READ_FROM_PHOTO"
+                                  ]
+                                }
+                              },
+                              "needsReview": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "QUANTITY",
+                                    "THREAD",
+                                    "LENGTH"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "thread",
+                              "headType",
+                              "lengthMm",
+                              "quantity",
+                              "suggestedQuantity",
+                              "quantityDoubts",
+                              "needsReview"
+                            ],
+                            "additionalProperties": false,
+                            "nullable": true
                           }
                         },
                         "required": [
@@ -3535,7 +3753,8 @@
                           "matchConfidence",
                           "applied",
                           "matchedPart",
-                          "belt"
+                          "belt",
+                          "screw"
                         ],
                         "additionalProperties": false
                       }
@@ -3564,7 +3783,7 @@
         "tags": [
           "receipts"
         ],
-        "description": "Removes the receipt, its parsed line items, and its stored file. Any inventory or expense or belt entries a *confirmed* receipt already produced are left untouched — those are separate records that outlive the receipt on purpose (see ExpenseEntry). Use this to clear a mistaken upload or an unusable parse before confirming.",
+        "description": "Removes the receipt, its parsed line items, and its stored file. Any inventory or expense, belt or screw entries a *confirmed* receipt already produced are left untouched — those are separate records that outlive the receipt on purpose (see ExpenseEntry). Use this to clear a mistaken upload or an unusable parse before confirming.",
         "parameters": [
           {
             "schema": {
@@ -3828,6 +4047,78 @@
                       ],
                       "additionalProperties": false,
                       "nullable": true
+                    },
+                    "screw": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "thread": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "headType": {
+                          "type": "string",
+                          "enum": [
+                            "SOCKET",
+                            "BUTTON",
+                            "FLAT",
+                            "PAN",
+                            "HEX",
+                            "SET",
+                            "THREAD_FORMING"
+                          ],
+                          "nullable": true
+                        },
+                        "lengthMm": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "suggestedQuantity": {
+                          "type": "integer"
+                        },
+                        "quantityDoubts": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "PACK_SIZE_MISSING",
+                              "PACK_SIZE_CONFLICT",
+                              "ORDER_QUANTITY_MISSING",
+                              "ORDER_QUANTITY_MATCHES_PACK",
+                              "READ_FROM_PHOTO"
+                            ]
+                          }
+                        },
+                        "needsReview": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "QUANTITY",
+                              "THREAD",
+                              "LENGTH"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "thread",
+                        "headType",
+                        "lengthMm",
+                        "quantity",
+                        "suggestedQuantity",
+                        "quantityDoubts",
+                        "needsReview"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
                     }
                   },
                   "required": [
@@ -3841,7 +4132,8 @@
                     "matchConfidence",
                     "applied",
                     "matchedPart",
-                    "belt"
+                    "belt",
+                    "screw"
                   ],
                   "additionalProperties": false
                 }
@@ -4074,6 +4366,78 @@
                                 ],
                                 "additionalProperties": false,
                                 "nullable": true
+                              },
+                              "screw": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "thread": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "headType": {
+                                    "type": "string",
+                                    "enum": [
+                                      "SOCKET",
+                                      "BUTTON",
+                                      "FLAT",
+                                      "PAN",
+                                      "HEX",
+                                      "SET",
+                                      "THREAD_FORMING"
+                                    ],
+                                    "nullable": true
+                                  },
+                                  "lengthMm": {
+                                    "type": "number",
+                                    "nullable": true
+                                  },
+                                  "quantity": {
+                                    "type": "integer",
+                                    "nullable": true
+                                  },
+                                  "suggestedQuantity": {
+                                    "type": "integer"
+                                  },
+                                  "quantityDoubts": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "enum": [
+                                        "PACK_SIZE_MISSING",
+                                        "PACK_SIZE_CONFLICT",
+                                        "ORDER_QUANTITY_MISSING",
+                                        "ORDER_QUANTITY_MATCHES_PACK",
+                                        "READ_FROM_PHOTO"
+                                      ]
+                                    }
+                                  },
+                                  "needsReview": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "enum": [
+                                        "QUANTITY",
+                                        "THREAD",
+                                        "LENGTH"
+                                      ]
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "thread",
+                                  "headType",
+                                  "lengthMm",
+                                  "quantity",
+                                  "suggestedQuantity",
+                                  "quantityDoubts",
+                                  "needsReview"
+                                ],
+                                "additionalProperties": false,
+                                "nullable": true
                               }
                             },
                             "required": [
@@ -4087,7 +4451,8 @@
                               "matchConfidence",
                               "applied",
                               "matchedPart",
-                              "belt"
+                              "belt",
+                              "screw"
                             ],
                             "additionalProperties": false
                           }
@@ -6073,6 +6438,865 @@
         "summary": "Remove one belt purchase from the catalog",
         "tags": [
           "belts"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "enum": [
+                    "null"
+                  ],
+                  "nullable": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/screws": {
+      "get": {
+        "summary": "Your team's screws, grouped by thread and head type and listed by length",
+        "tags": [
+          "screws"
+        ],
+        "description": "Filled in automatically as receipts are uploaded. `needsReview` lists entries whose quantity, thread or length the receipt left in doubt; those are not counted until fixed with PATCH /screws/:id.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "threads": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "thread": {
+                            "type": "string"
+                          },
+                          "totalQuantity": {
+                            "type": "integer"
+                          },
+                          "heads": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "headType": {
+                                  "type": "string",
+                                  "enum": [
+                                    "SOCKET",
+                                    "BUTTON",
+                                    "FLAT",
+                                    "PAN",
+                                    "HEX",
+                                    "SET",
+                                    "THREAD_FORMING"
+                                  ],
+                                  "nullable": true
+                                },
+                                "label": {
+                                  "type": "string"
+                                },
+                                "totalQuantity": {
+                                  "type": "integer"
+                                },
+                                "sizes": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "lengthMm": {
+                                        "type": "number"
+                                      },
+                                      "threadPitchMm": {
+                                        "type": "number",
+                                        "nullable": true
+                                      },
+                                      "quantity": {
+                                        "type": "integer"
+                                      },
+                                      "unverifiedCount": {
+                                        "type": "integer"
+                                      },
+                                      "sources": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "brand": {
+                                              "type": "string",
+                                              "nullable": true
+                                            },
+                                            "productUrl": {
+                                              "type": "string",
+                                              "nullable": true
+                                            }
+                                          },
+                                          "required": [
+                                            "brand",
+                                            "productUrl"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "entries": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "type": "string"
+                                            },
+                                            "thread": {
+                                              "type": "string",
+                                              "nullable": true
+                                            },
+                                            "headType": {
+                                              "type": "string",
+                                              "enum": [
+                                                "SOCKET",
+                                                "BUTTON",
+                                                "FLAT",
+                                                "PAN",
+                                                "HEX",
+                                                "SET",
+                                                "THREAD_FORMING"
+                                              ],
+                                              "nullable": true
+                                            },
+                                            "lengthMm": {
+                                              "type": "number",
+                                              "nullable": true
+                                            },
+                                            "quantity": {
+                                              "type": "integer",
+                                              "nullable": true
+                                            },
+                                            "suggestedQuantity": {
+                                              "type": "integer"
+                                            },
+                                            "quantityDoubts": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "PACK_SIZE_MISSING",
+                                                  "PACK_SIZE_CONFLICT",
+                                                  "ORDER_QUANTITY_MISSING",
+                                                  "ORDER_QUANTITY_MATCHES_PACK",
+                                                  "READ_FROM_PHOTO"
+                                                ]
+                                              }
+                                            },
+                                            "needsReview": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "QUANTITY",
+                                                  "THREAD",
+                                                  "LENGTH"
+                                                ]
+                                              }
+                                            },
+                                            "threadPitchMm": {
+                                              "type": "number",
+                                              "nullable": true
+                                            },
+                                            "material": {
+                                              "type": "string",
+                                              "nullable": true
+                                            },
+                                            "finish": {
+                                              "type": "string",
+                                              "nullable": true
+                                            },
+                                            "name": {
+                                              "type": "string"
+                                            },
+                                            "brand": {
+                                              "type": "string",
+                                              "nullable": true
+                                            },
+                                            "productUrl": {
+                                              "type": "string",
+                                              "nullable": true
+                                            },
+                                            "orderQuantity": {
+                                              "type": "integer"
+                                            },
+                                            "packSize": {
+                                              "type": "integer",
+                                              "nullable": true
+                                            },
+                                            "receiptId": {
+                                              "type": "string",
+                                              "nullable": true
+                                            },
+                                            "createdAt": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "id",
+                                            "thread",
+                                            "headType",
+                                            "lengthMm",
+                                            "quantity",
+                                            "suggestedQuantity",
+                                            "quantityDoubts",
+                                            "needsReview",
+                                            "threadPitchMm",
+                                            "material",
+                                            "finish",
+                                            "name",
+                                            "brand",
+                                            "productUrl",
+                                            "orderQuantity",
+                                            "packSize",
+                                            "receiptId",
+                                            "createdAt"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "lengthMm",
+                                      "threadPitchMm",
+                                      "quantity",
+                                      "unverifiedCount",
+                                      "sources",
+                                      "entries"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "headType",
+                                "label",
+                                "totalQuantity",
+                                "sizes"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "thread",
+                          "totalQuantity",
+                          "heads"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "needsReview": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "thread": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "headType": {
+                            "type": "string",
+                            "enum": [
+                              "SOCKET",
+                              "BUTTON",
+                              "FLAT",
+                              "PAN",
+                              "HEX",
+                              "SET",
+                              "THREAD_FORMING"
+                            ],
+                            "nullable": true
+                          },
+                          "lengthMm": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "quantity": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "suggestedQuantity": {
+                            "type": "integer"
+                          },
+                          "quantityDoubts": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "PACK_SIZE_MISSING",
+                                "PACK_SIZE_CONFLICT",
+                                "ORDER_QUANTITY_MISSING",
+                                "ORDER_QUANTITY_MATCHES_PACK",
+                                "READ_FROM_PHOTO"
+                              ]
+                            }
+                          },
+                          "needsReview": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "QUANTITY",
+                                "THREAD",
+                                "LENGTH"
+                              ]
+                            }
+                          },
+                          "threadPitchMm": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "material": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "finish": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "brand": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "productUrl": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "orderQuantity": {
+                            "type": "integer"
+                          },
+                          "packSize": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "receiptId": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "thread",
+                          "headType",
+                          "lengthMm",
+                          "quantity",
+                          "suggestedQuantity",
+                          "quantityDoubts",
+                          "needsReview",
+                          "threadPitchMm",
+                          "material",
+                          "finish",
+                          "name",
+                          "brand",
+                          "productUrl",
+                          "orderQuantity",
+                          "packSize",
+                          "receiptId",
+                          "createdAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "threads",
+                    "needsReview"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Add screws by hand, for ones bought without a receipt",
+        "tags": [
+          "screws"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "thread": {
+                    "type": "string",
+                    "pattern": "^(?:M[1-9]\\d?(?:\\.[1-9])?|(?:\\d|1\\d|[1-9]\\d?\\/[1-9]\\d?)-[1-9]\\d?|#(?:\\d|1\\d))$"
+                  },
+                  "lengthMm": {
+                    "type": "number",
+                    "exclusiveMinimum": true,
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "threadPitchMm": {
+                    "type": "number",
+                    "exclusiveMinimum": true,
+                    "minimum": 0,
+                    "maximum": 10,
+                    "nullable": true
+                  },
+                  "headType": {
+                    "type": "string",
+                    "enum": [
+                      "SOCKET",
+                      "BUTTON",
+                      "FLAT",
+                      "PAN",
+                      "HEX",
+                      "SET",
+                      "THREAD_FORMING"
+                    ],
+                    "nullable": true
+                  },
+                  "material": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "nullable": true
+                  },
+                  "finish": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "nullable": true
+                  },
+                  "brand": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "nullable": true
+                  },
+                  "productUrl": {
+                    "type": "string",
+                    "format": "uri",
+                    "maxLength": 2000,
+                    "nullable": true
+                  }
+                },
+                "required": [
+                  "thread",
+                  "lengthMm",
+                  "quantity"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "thread": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "headType": {
+                      "type": "string",
+                      "enum": [
+                        "SOCKET",
+                        "BUTTON",
+                        "FLAT",
+                        "PAN",
+                        "HEX",
+                        "SET",
+                        "THREAD_FORMING"
+                      ],
+                      "nullable": true
+                    },
+                    "lengthMm": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "quantity": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "suggestedQuantity": {
+                      "type": "integer"
+                    },
+                    "quantityDoubts": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "PACK_SIZE_MISSING",
+                          "PACK_SIZE_CONFLICT",
+                          "ORDER_QUANTITY_MISSING",
+                          "ORDER_QUANTITY_MATCHES_PACK",
+                          "READ_FROM_PHOTO"
+                        ]
+                      }
+                    },
+                    "needsReview": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "QUANTITY",
+                          "THREAD",
+                          "LENGTH"
+                        ]
+                      }
+                    },
+                    "threadPitchMm": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "material": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "finish": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "brand": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "productUrl": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "orderQuantity": {
+                      "type": "integer"
+                    },
+                    "packSize": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "receiptId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "thread",
+                    "headType",
+                    "lengthMm",
+                    "quantity",
+                    "suggestedQuantity",
+                    "quantityDoubts",
+                    "needsReview",
+                    "threadPitchMm",
+                    "material",
+                    "finish",
+                    "name",
+                    "brand",
+                    "productUrl",
+                    "orderQuantity",
+                    "packSize",
+                    "receiptId",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/screws/{id}": {
+      "patch": {
+        "summary": "Verify how many screws were bought, or correct a size, brand or link",
+        "tags": [
+          "screws"
+        ],
+        "description": "`quantity` is individual screws, not packs. Sending it settles any doubt about the count. After this, editing the receipt line no longer changes the entry.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "thread": {
+                    "type": "string",
+                    "pattern": "^(?:M[1-9]\\d?(?:\\.[1-9])?|(?:\\d|1\\d|[1-9]\\d?\\/[1-9]\\d?)-[1-9]\\d?|#(?:\\d|1\\d))$"
+                  },
+                  "lengthMm": {
+                    "type": "number",
+                    "exclusiveMinimum": true,
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  "threadPitchMm": {
+                    "type": "number",
+                    "exclusiveMinimum": true,
+                    "minimum": 0,
+                    "maximum": 10,
+                    "nullable": true
+                  },
+                  "headType": {
+                    "type": "string",
+                    "enum": [
+                      "SOCKET",
+                      "BUTTON",
+                      "FLAT",
+                      "PAN",
+                      "HEX",
+                      "SET",
+                      "THREAD_FORMING"
+                    ],
+                    "nullable": true
+                  },
+                  "material": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "nullable": true
+                  },
+                  "finish": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "nullable": true
+                  },
+                  "brand": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "nullable": true
+                  },
+                  "productUrl": {
+                    "type": "string",
+                    "format": "uri",
+                    "maxLength": 2000,
+                    "nullable": true
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "thread": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "headType": {
+                      "type": "string",
+                      "enum": [
+                        "SOCKET",
+                        "BUTTON",
+                        "FLAT",
+                        "PAN",
+                        "HEX",
+                        "SET",
+                        "THREAD_FORMING"
+                      ],
+                      "nullable": true
+                    },
+                    "lengthMm": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "quantity": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "suggestedQuantity": {
+                      "type": "integer"
+                    },
+                    "quantityDoubts": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "PACK_SIZE_MISSING",
+                          "PACK_SIZE_CONFLICT",
+                          "ORDER_QUANTITY_MISSING",
+                          "ORDER_QUANTITY_MATCHES_PACK",
+                          "READ_FROM_PHOTO"
+                        ]
+                      }
+                    },
+                    "needsReview": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "QUANTITY",
+                          "THREAD",
+                          "LENGTH"
+                        ]
+                      }
+                    },
+                    "threadPitchMm": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "material": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "finish": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "brand": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "productUrl": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "orderQuantity": {
+                      "type": "integer"
+                    },
+                    "packSize": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "receiptId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "thread",
+                    "headType",
+                    "lengthMm",
+                    "quantity",
+                    "suggestedQuantity",
+                    "quantityDoubts",
+                    "needsReview",
+                    "threadPitchMm",
+                    "material",
+                    "finish",
+                    "name",
+                    "brand",
+                    "productUrl",
+                    "orderQuantity",
+                    "packSize",
+                    "receiptId",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove one screw purchase from the catalog",
+        "tags": [
+          "screws"
         ],
         "parameters": [
           {

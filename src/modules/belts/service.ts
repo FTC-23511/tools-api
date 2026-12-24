@@ -1,6 +1,7 @@
 import type { BeltEntry } from '@prisma/client';
 import type { z } from 'zod';
 import { BELT_PITCHES } from '../../services/sizeCatalog/belts.js';
+import { addToSize, serializeCount, serializePurchase, totalQuantity } from '../sizeCatalog/service.js';
 import type { beltCatalogSchema, beltEntrySchema, beltSummarySchema } from './schemas.js';
 
 type Entry = z.infer<typeof beltEntrySchema>;
@@ -17,9 +18,7 @@ export function summarizeBeltEntry(row: BeltEntry): Summary {
     id: row.id,
     pitchMm: row.pitchMm,
     lengthMm: row.lengthMm === null ? null : Number(row.lengthMm),
-    quantity: row.quantity,
-    suggestedQuantity: row.orderQuantity * (row.packSize ?? 1),
-    quantityDoubts: row.quantityDoubts as Summary['quantityDoubts'],
+    ...serializeCount(row),
     needsReview,
   };
 }
@@ -31,13 +30,7 @@ export function serializeBeltEntry(row: BeltEntry): Entry {
     widthMm: row.widthMm === null ? null : Number(row.widthMm),
     teeth: row.teeth,
     openEnded: row.openEnded,
-    name: row.name,
-    brand: row.brand,
-    productUrl: row.productUrl,
-    orderQuantity: row.orderQuantity,
-    packSize: row.packSize,
-    receiptId: row.receiptId,
-    createdAt: row.createdAt.toISOString(),
+    ...serializePurchase(row),
   };
 }
 
@@ -66,16 +59,7 @@ export function buildBeltCatalog(rows: BeltEntry[]): Catalog {
         sizes.set(key, size);
       }
       size.teeth ??= entry.teeth;
-      size.quantity += entry.quantity ?? 0;
-      if (entry.quantity === null) size.unverifiedCount++;
-      const { brand, productUrl } = entry;
-      if (
-        (brand || productUrl) &&
-        !size.sources.some((s) => s.brand === brand && s.productUrl === productUrl)
-      ) {
-        size.sources.push({ brand, productUrl });
-      }
-      size.entries.push(entry);
+      addToSize(size, entry);
     }
     const sorted = [...sizes.values()].sort(
       (a, b) => a.lengthMm - b.lengthMm || (a.widthMm ?? 0) - (b.widthMm ?? 0),
@@ -83,7 +67,7 @@ export function buildBeltCatalog(rows: BeltEntry[]): Catalog {
     return {
       pitchMm,
       label,
-      totalQuantity: sorted.reduce((sum, s) => sum + s.quantity, 0),
+      totalQuantity: totalQuantity(sorted),
       sizes: sorted,
     };
   });

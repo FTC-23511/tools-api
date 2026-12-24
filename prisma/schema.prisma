@@ -96,6 +96,7 @@ model Team {
   expenseEntries ExpenseEntry[]
   notifications  Notification[]
   beltEntries    BeltEntry[]
+  screwEntries   ScrewEntry[]
 }
 
 model User {
@@ -242,6 +243,7 @@ model Receipt {
   lineItems      ReceiptLineItem[]
   expenseEntries ExpenseEntry[]
   beltEntries    BeltEntry[]
+  screwEntries   ScrewEntry[]
 
   @@index([teamId])
 }
@@ -263,7 +265,8 @@ model ReceiptLineItem {
   matchedPartId String?
   matchedPart   Part?   @relation(fields: [matchedPartId], references: [id])
 
-  beltEntry BeltEntry?
+  beltEntry  BeltEntry?
+  screwEntry ScrewEntry?
 
   @@index([receiptId])
 }
@@ -318,6 +321,46 @@ model BeltEntry {
   lineItem   ReceiptLineItem? @relation(fields: [lineItemId], references: [id], onDelete: SetNull)
 
   @@index([teamId, pitchMm, lengthMm])
+  @@index([receiptId])
+}
+
+// One row per purchase of one screw size: the same idea as BeltEntry, listed by
+// GET /screws as thread -> head type -> length.
+model ScrewEntry {
+  id String @id @default(cuid())
+
+  // Null thread or length means the listing didn't say, and waits in
+  // `needsReview`. A null head type is only shown as "Other".
+  thread        String? // M4 | M2.6 | 6-32 | 1/4-20
+  threadPitchMm Decimal? @db.Decimal(4, 2)
+  headType      String? // SOCKET | BUTTON | FLAT | PAN | HEX | SET | THREAD_FORMING
+  lengthMm      Decimal? @db.Decimal(8, 2)
+  material      String?
+  finish        String?
+
+  name       String // the listing as printed on the receipt
+  brand      String?
+  productUrl String?
+
+  // Individual screws, not packs. These columns all work as on BeltEntry.
+  quantity        Int?
+  orderQuantity   Int      @default(1)
+  packSize        Int?
+  quantityDoubts  String[] @default([])
+  confirmedByUser Boolean  @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  teamId String
+  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  receiptId  String?
+  receipt    Receipt?         @relation(fields: [receiptId], references: [id], onDelete: SetNull)
+  lineItemId String?          @unique
+  lineItem   ReceiptLineItem? @relation(fields: [lineItemId], references: [id], onDelete: SetNull)
+
+  @@index([teamId, thread, lengthMm])
   @@index([receiptId])
 }
 
