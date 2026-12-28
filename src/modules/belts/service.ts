@@ -42,13 +42,15 @@ export function buildBeltCatalog(rows: BeltEntry[]): Catalog {
     const sizes = new Map<string, Size>();
     for (const entry of entries) {
       if (entry.pitchMm !== pitchMm || entry.lengthMm === null) continue;
-      const key = [entry.lengthMm, entry.widthMm, entry.profile, entry.openEnded].join('|');
+      // A listing that only says "3mm pitch" is the same belt as one that says HTD.
+      const profile = entry.profile ?? (pitchMm === 2 ? 'GT2' : 'HTD');
+      const key = [entry.lengthMm, entry.widthMm, profile, entry.openEnded].join('|');
       let size = sizes.get(key);
       if (!size) {
         size = {
           lengthMm: entry.lengthMm,
           widthMm: entry.widthMm,
-          profile: entry.profile,
+          profile,
           teeth: null,
           openEnded: entry.openEnded,
           quantity: 0,
