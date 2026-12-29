@@ -113,8 +113,8 @@ function readHead(text: string): ScrewHead | null {
 
   // "Button Head Socket Cap Screw" is a button head: there, "socket" is the drive.
   const shapes: ScrewHead[] = [];
-  if (/\bbutton[\s-]?head\b|\bBHCS\b/i.test(text)) shapes.push('BUTTON');
-  if (/\bflat[\s-]?head\b|\bcounter[\s-]?sunk\b|\bCSK\b|\bFHCS\b/i.test(text)) shapes.push('FLAT');
+  if (/\bbutton[\s-]?(?:head|socket)\b|\bBHCS\b/i.test(text)) shapes.push('BUTTON');
+  if (/\bflat[\s-]?(?:head|socket)\b|\bcounter[\s-]?sunk\b|\bCSK\b|\bFHCS\b/i.test(text)) shapes.push('FLAT');
   if (/\bpan[\s-]?(?:washer[\s-]?)?head\b/i.test(text)) shapes.push('PAN');
   if (shapes.length > 0) return shapes.length === 1 ? shapes[0] : null;
 
@@ -250,7 +250,7 @@ function findLengths(rest: string, imperial: boolean): Set<number> {
   // Lists and ranges only put the unit on the last figure: "6/8/10mm", "6-20mm".
   const mm = new Set<number>();
   for (const [run] of rest.matchAll(
-    /(?<![\w.])\d*\.?\d+(?:\s*(?:mm)?\s*(?:[\/,~&-]|to|and|or)\s*\d*\.?\d+)*\s*mm\b/gi,
+    /(?<![\w.])\d*\.?\d+(?:(?:\s*mm)?\s*(?:[\/,~&-]|to|and|or)\s*\d*\.?\d+)*\s*mm\b/gi,
   )) {
     for (const n of numbers(run, String.raw`\d*\.?\d+`)) mm.add(Number(n));
   }

@@ -21,6 +21,8 @@ describe('parseScrewSpec', () => {
     ['M3 X 8MM T-Slot Screw - 25 Pack', 'M3', null, null, 8],
     ['uxcell M3x10mm 304 Stainless Steel Hex Socket Head Cap Screws Bolts 50pcs', 'M3', null, 'SOCKET', 10],
     ['M4x0.7x12 Button Head Socket Cap Screw', 'M4', 0.7, 'BUTTON', 12],
+    ['M3 x 0.5 x 8mm Button Socket Cap Screw', 'M3', 0.5, 'BUTTON', 8],
+    ['M3 Hex Cap Screws - Size: M3 x 8mm Hex Cap Screws - 100 Pack', 'M3', null, 'HEX', 8],
     ['Hexagon Socket Countersunk Head Screws M5 x 16mm', 'M5', null, 'FLAT', 16],
     ['DIN 912 M5-0.8 x 16mm A2-70 Socket Head Cap Screw', 'M5', 0.8, 'SOCKET', 16],
     ['M4 x 50mm Socket Head Screw, 20mm Thread Length', 'M4', null, 'SOCKET', 50],
@@ -172,6 +174,27 @@ describe('toScrewEntry', () => {
       quantity: 12,
       productUrl: 'https://www.gobilda.com/screw',
     });
+  });
+
+  // REV's receipts can leave "- 100 Pack" off the name, but not off the SKU.
+  it('takes the pack size from the SKU when only that has it', () => {
+    const rev = { ...source, vendor: 'REV' } as const;
+    const name = 'M3 x 8mm Hex Cap Screws';
+    expect(toScrewEntry(rev, line({ name, sku: 'REV-41-1359-PK100', quantity: 2 }), null)).toMatchObject({
+      thread: 'M3',
+      lengthMm: 8,
+      packSize: 100,
+      quantity: 200,
+      quantityDoubts: [],
+    });
+    expect(toScrewEntry(rev, line({ name, sku: 'REV-41-1359', quantity: 2 }), null)).toMatchObject({
+      quantity: null,
+      quantityDoubts: ['PACK_SIZE_MISSING'],
+    });
+    // Two different sizes are never settled by picking one.
+    expect(
+      toScrewEntry(rev, line({ name: `${name} - 50 Pack`, sku: 'REV-41-1359-PK100', quantity: 2 }), null),
+    ).toMatchObject({ quantity: null, quantityDoubts: ['PACK_SIZE_CONFLICT'] });
   });
 
   it('is null for anything that is not a screw', () => {

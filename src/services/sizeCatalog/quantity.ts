@@ -27,9 +27,9 @@ export interface QuantityReading {
   doubts: QuantityDoubt[];
 }
 
-const PACK_PATTERNS = [
+export const PACK_PATTERNS = [
   /\b(\d{1,4})\s*-?\s*(?:packs?|pk|pcs?|pieces?|count|ct)\b/gi,
-  /\b(?:pack|set|bag|box|lot|qty)\s*of\s*(\d{1,4})\b/gi,
+  /\b(?:pack|pkg|set|bag|box|lot|qty)\s*of\s*(\d{1,4})\b/gi,
   /-pk(\d{1,4})\b/gi,
 ];
 

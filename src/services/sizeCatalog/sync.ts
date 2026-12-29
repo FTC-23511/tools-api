@@ -23,6 +23,7 @@ export interface ReceiptSource {
 export interface CatalogLine {
   id: string;
   name: string;
+  sku?: string | null;
   rawText?: string | null;
   quantity: number;
   quantityStated?: boolean;
@@ -33,13 +34,15 @@ export interface CatalogLine {
 
 export interface MatchedPart {
   name: string;
+  sku?: string | null;
   productUrl: string | null;
 }
 
 /** Everything about a line except its size, which each catalog reads itself. */
 export function readPurchase(source: ReceiptSource, line: CatalogLine, part: MatchedPart | null) {
   const reading = readQuantity({
-    text: part ? `${line.name}\n${part.name}` : line.name,
+    // Some stores only give the pack size in the SKU: "REV-41-1359-PK100".
+    text: [line.name, line.sku, part?.name, part?.sku].filter(Boolean).join('\n'),
     orderQuantity: line.quantity,
     orderQuantityStated: line.quantityStated ?? false,
     fromPhoto: source.method === 'TESSERACT' || source.method === 'CLAUDE_VISION',
@@ -96,8 +99,8 @@ function toCatalogEntry(...args: EntryArgs) {
 }
 
 /**
- * Library parts for lines matched with certainty (exact SKU, or picked by a
- * person). A fuzzy match is not used: it can land on the right belt in the
+ * Library parts for lines matched with certainty (same SKU or name, or picked by
+ * a person). A fuzzy match is not used: it can land on the right belt in the
  * wrong length, which would file the purchase under the wrong size.
  */
 async function certainParts(
@@ -110,7 +113,7 @@ async function certainParts(
   if (ids.length === 0) return new Map();
   const parts = await db.part.findMany({
     where: { id: { in: ids } },
-    select: { id: true, name: true, productUrl: true },
+    select: { id: true, name: true, sku: true, productUrl: true },
   });
   const byId = new Map(parts.map((p) => [p.id, p]));
   return new Map(
@@ -158,6 +161,7 @@ export async function resyncLine(
   const line: CatalogLine = {
     id: row.id,
     name: row.parsedName,
+    sku: row.parsedSku,
     rawText: row.rawText,
     quantity: row.quantity,
     // Whether the receipt printed a quantity isn't kept on the line itself, so
