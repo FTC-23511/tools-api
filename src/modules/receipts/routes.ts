@@ -47,7 +47,11 @@ const VENDORS: Vendor[] = [
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif']);
 const PDF_TYPE = 'application/pdf';
 
-const fullInclude = { lineItems: { include: receiptLineInclude } } satisfies Prisma.ReceiptInclude;
+// Line ids sort in the order the receipt printed them (see storeExtraction). Left
+// to itself the database returns them in any order, and moves a line once edited.
+const fullInclude = {
+  lineItems: { include: receiptLineInclude, orderBy: { id: 'asc' } },
+} satisfies Prisma.ReceiptInclude;
 
 /**
  * Intake is the most expensive work the service does: PDF text extraction, OCR,
@@ -74,11 +78,11 @@ async function storeExtraction(params: {
   const { receiptId, teamId, vendor, extraction } = params;
 
   // Ids are assigned up front so catalog entries can point at their line within
-  // the same batch transaction.
-  const matched = (await matchLineItems(extraction.parsed.items, vendor, teamId)).map((line) => ({
-    ...line,
-    id: randomUUID(),
-  }));
+  // the same batch transaction, and sorted so they keep the receipt's order.
+  const ids = extraction.parsed.items.map(() => randomUUID()).sort();
+  const matched = (await matchLineItems(extraction.parsed.items, vendor, teamId)).map(
+    (line, i) => ({ ...line, id: ids[i] }),
+  );
   const source = {
     receiptId,
     teamId,
@@ -467,7 +471,11 @@ const routes = async (app: FastifyInstance) => {
       if (!line) throw notFound('Line item not found');
 
       const data: Prisma.ReceiptLineItemUpdateInput = {};
-      if (req.body.quantity !== undefined) data.quantity = req.body.quantity;
+      if (req.body.quantity !== undefined && req.body.quantity !== line.quantity) {
+        data.quantity = req.body.quantity;
+        // The old total was for the old quantity.
+        if (line.unitPrice !== null) data.lineTotal = line.unitPrice.times(req.body.quantity);
+      }
       if (req.body.parsedName !== undefined) data.parsedName = req.body.parsedName;
       if (req.body.parsedSku !== undefined) data.parsedSku = req.body.parsedSku;
 
@@ -538,12 +546,22 @@ const routes = async (app: FastifyInstance) => {
             continue;
           }
 
+          // Claim the line first. A second click arriving meanwhile waits here,
+          // then finds it taken, instead of adding everything twice.
+          const claimed = await tx.receiptLineItem.updateMany({
+            where: { id: line.id, applied: false },
+            data: { applied: true },
+          });
+          if (claimed.count === 0) {
+            skipped.push({ lineItemId: line.id, reason: 'already applied' });
+            continue;
+          }
+
           await tx.inventoryItem.upsert({
             where: { teamId_partId: { teamId, partId: line.matchedPartId } },
             create: { teamId, partId: line.matchedPartId, quantity: line.quantity },
             update: { quantity: { increment: line.quantity } },
           });
-          await tx.receiptLineItem.update({ where: { id: line.id }, data: { applied: true } });
           appliedCount++;
 
           // Expense tracking: the line's own parsed price wins when present
@@ -562,18 +580,25 @@ const routes = async (app: FastifyInstance) => {
                 receiptId: receipt.id,
                 quantity: line.quantity,
                 unitCost,
-                totalCost: unitCost * line.quantity,
+                // What was paid: a discounted line comes to less than its unit
+                // price times its quantity.
+                totalCost:
+                  linePrice !== null && line.lineTotal !== null
+                    ? line.lineTotal
+                    : unitCost * line.quantity,
                 source: linePrice !== null ? 'RECEIPT' : 'ESTIMATED',
               },
             });
-            if (linePrice !== null) {
+            // A free gift with an order says nothing about what the part costs.
+            if (linePrice) {
               await tx.part.update({ where: { id: line.matchedPartId }, data: { lastKnownPrice: linePrice } });
             }
           }
         }
 
         await tx.receipt.update({ where: { id: receipt.id }, data: { status: 'CONFIRMED' } });
-      });
+        // A big order is several statements per line, one after the other.
+      }, { timeout: 30_000 });
 
       const full = await prisma.receipt.findUniqueOrThrow({
         where: { id: receipt.id },
