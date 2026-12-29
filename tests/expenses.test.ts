@@ -65,6 +65,26 @@ describe('getTeamExpenses', () => {
     expect(part.allExact).toBe(true);
   });
 
+  it('goes by the order date on the receipt, whatever order receipts were added in', async () => {
+    const receipt = (day: string | null) => ({ vendor: 'GOBILDA', purchasedAt: day && new Date(day) });
+    findManyExpenseEntryMock.mockResolvedValueOnce([
+      entry({ unitCost: 12, createdAt: new Date('2026-12-28'), receipt: receipt('2026-10-09') }),
+      entry({ unitCost: 10, createdAt: new Date('2026-12-29'), receipt: receipt('2026-02-10') }),
+    ]);
+    findManyInventoryItemMock.mockResolvedValueOnce([]);
+    const [part] = (await getTeamExpenses('team_1')).categories[0].parts;
+    expect(part.lastPurchasedAt).toBe('2026-10-09');
+    expect(part.lastUnitCost).toBe(12);
+
+    // No date on the receipt: the day it was added is the best we have.
+    findManyExpenseEntryMock.mockResolvedValueOnce([
+      entry({ createdAt: new Date('2026-12-28T20:00:00Z'), receipt: receipt(null) }),
+    ]);
+    findManyInventoryItemMock.mockResolvedValueOnce([]);
+    const [undated] = (await getTeamExpenses('team_1')).categories[0].parts;
+    expect(undated.lastPurchasedAt).toBe('2026-12-28T20:00:00.000Z');
+  });
+
   it('flags a part as not-all-exact once any entry is estimated or manual', async () => {
     findManyExpenseEntryMock.mockResolvedValueOnce([
       entry({ source: 'RECEIPT' }),

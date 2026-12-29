@@ -644,8 +644,10 @@ const routes = async (app: FastifyInstance) => {
         }
 
         await tx.receipt.update({ where: { id: receipt.id }, data: { status: 'CONFIRMED' } });
-        // A big order is several statements per line, one after the other.
-      }, { timeout: 30_000 });
+        // A big order is several statements per line, one after the other. A second
+        // click has to be able to wait for all of that, or it reports a failure when
+        // everything was added.
+      }, { timeout: 30_000, maxWait: 30_000 });
 
       const full = await prisma.receipt.findUniqueOrThrow({
         where: { id: receipt.id },

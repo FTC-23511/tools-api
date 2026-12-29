@@ -28,6 +28,9 @@ otherwise take an hour of re-deriving.
   adds nothing to inventory. Three assortment packs stay in Parts: they hold many
   lengths. `scripts/move-screws.ts` moves what teams already have in inventory.
 - Purchase dates are midnight UTC, so clients have to show them in UTC.
+- **Expenses goes by the order date.** "Last purchased" and "Last cost" used the day
+  a receipt was added, so old receipts all looked new. `lastPurchasedAt` is now a
+  plain date ("2026-12-05") when the receipt has one, or else a timestamp as before.
 
 ---
 

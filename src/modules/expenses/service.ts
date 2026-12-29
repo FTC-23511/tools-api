@@ -25,6 +25,16 @@ interface CategoryAgg {
 }
 
 /**
+ * The day something was bought: the order date on its receipt, or when it was
+ * added if there isn't one. An order date is a plain date ("2026-12-05"), so it
+ * reads as the same day in every time zone.
+ */
+function boughtOn(entry: { createdAt: Date; receipt?: { purchasedAt: Date | null } | null }) {
+  const ordered = entry.receipt?.purchasedAt;
+  return ordered ? ordered.toISOString().slice(0, 10) : entry.createdAt.toISOString();
+}
+
+/**
  * The team's spending, grouped by category then by part — one row per part
  * ever purchased, categories in the app's normal display order and parts
  * within each ranked by spend. Built straight from ExpenseEntry (see
@@ -37,7 +47,7 @@ export async function getTeamExpenses(teamId: string) {
     prisma.expenseEntry.findMany({
       where: { teamId, OR: [{ partId: { not: null } }, { name: { not: null } }] },
       include: {
-        receipt: { select: { vendor: true } },
+        receipt: { select: { vendor: true, purchasedAt: true } },
         part: {
           select: {
             id: true,
@@ -79,7 +89,13 @@ export async function getTeamExpenses(teamId: string) {
   const ownedByPartId = new Map(inventoryRows.map((r) => [r.partId, r.quantity]));
   const categories = new Map<string, CategoryAgg>();
 
-  for (const entry of entries) {
+  // Oldest purchase first. Receipts can be added in any order, long after the
+  // order itself.
+  const byDay = entries
+    .map((entry) => ({ entry, day: boughtOn(entry) }))
+    .sort((a, b) => Date.parse(a.day) - Date.parse(b.day));
+
+  for (const { entry, day } of byDay) {
     const item = itemOf(entry);
     if (!item) continue;
     const { category } = item;
@@ -115,7 +131,7 @@ export async function getTeamExpenses(teamId: string) {
     // Entries are iterated oldest-first, so the last write per part is the
     // most recent purchase — exactly what "last unit cost" should reflect.
     partAgg.lastUnitCost = Number(entry.unitCost);
-    partAgg.lastPurchasedAt = entry.createdAt.toISOString();
+    partAgg.lastPurchasedAt = day;
     if (entry.source !== 'RECEIPT') partAgg.allExact = false;
   }
 

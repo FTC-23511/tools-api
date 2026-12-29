@@ -20,6 +20,7 @@ export const expensePartRowSchema = z.object({
   // price rather than an ESTIMATED fallback — the UI's cue for whether
   // "totalSpent" is a real figure or a rough one.
   allExact: z.boolean(),
+  // A plain date when the receipt had one, or else the time it was added.
   lastPurchasedAt: z.string().nullable(),
 });
 
