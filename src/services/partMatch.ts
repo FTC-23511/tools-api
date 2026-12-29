@@ -2,7 +2,13 @@ import type { Prisma, Vendor } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { visibilityFilter } from '../modules/parts/service.js';
 import type { ParsedLineItem } from './ocr/types.js';
-import { AMBIGUITY_MARGIN, NAME_MATCH_FLOOR, pickBestNameMatch, similarity } from './nameMatch.js';
+import {
+  AMBIGUITY_MARGIN,
+  createPartMatcher,
+  NAME_MATCH_FLOOR,
+  pickBestNameMatch,
+  similarity,
+} from './nameMatch.js';
 import type { NameCandidate } from './nameMatch.js';
 
 export { AMBIGUITY_MARGIN, NAME_MATCH_FLOOR, pickBestNameMatch, similarity };
@@ -15,10 +21,10 @@ export interface MatchedLine extends ParsedLineItem {
 
 /**
  * Match parsed receipt line items to parts visible to the team.
- *  - Exact SKU match wins (confidence 1.0).
- *  - Otherwise the best fuzzy name match within the vendor's manufacturer, but
- *    only when it clears NAME_MATCH_FLOOR *and* beats the runner-up by
- *    AMBIGUITY_MARGIN.
+ *  - Exact SKU match wins (confidence 1.0). An Amazon link's product number
+ *    counts, since that is the SKU the library gives parts sold there.
+ *  - Otherwise the part of the vendor's manufacturer that the name describes and
+ *    nothing else does (see createPartMatcher).
  */
 export async function matchLineItems(
   items: ParsedLineItem[],
@@ -39,37 +45,26 @@ export async function matchLineItems(
     select: { id: true, name: true, sku: true },
   });
 
+  const matchPart = createPartMatcher(candidates, vendor);
+
   const results: MatchedLine[] = [];
   for (const item of items) {
-    let matchedPartId: string | null = null;
-    let confidence = 0;
+    const asin = item.productUrl?.match(/amazon\.com\/dp\/(\w{10})$/)?.[1];
+    let match = matchPart(item);
 
-    // 1. Exact SKU match (case-insensitive) against visible parts.
-    if (item.sku) {
-      const skuNorm = item.sku.toLowerCase();
-      const exact = candidates.find((c) => c.sku && c.sku.toLowerCase() === skuNorm);
-      const exactGlobal =
-        exact ??
-        (await prisma.part.findFirst({
-          where: { AND: [visible, { sku: { equals: item.sku, mode: 'insensitive' } }] },
-          select: { id: true, name: true, sku: true },
-        }));
-      if (exactGlobal) {
-        matchedPartId = exactGlobal.id;
-        confidence = 1;
-      }
+    // The exact SKU may belong to a part from another manufacturer.
+    const skus = [item.sku, asin].filter((sku) => sku !== undefined);
+    if (match?.confidence !== 1 && skus.length > 0) {
+      const exact = await prisma.part.findFirst({
+        where: {
+          AND: [visible, { OR: skus.map((sku) => ({ sku: { equals: sku, mode: 'insensitive' } })) }],
+        },
+        select: { id: true },
+      });
+      if (exact) match = { id: exact.id, confidence: 1 };
     }
 
-    // 2. Fuzzy name match within the vendor's manufacturer candidates.
-    if (!matchedPartId) {
-      const match = pickBestNameMatch(item.name, candidates);
-      if (match) {
-        matchedPartId = match.id;
-        confidence = match.confidence;
-      }
-    }
-
-    results.push({ ...item, matchedPartId, matchConfidence: confidence });
+    results.push({ ...item, matchedPartId: match?.id ?? null, matchConfidence: match?.confidence ?? 0 });
   }
 
   return results;

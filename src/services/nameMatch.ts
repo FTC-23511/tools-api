@@ -1,3 +1,6 @@
+import type { Vendor } from '@prisma/client';
+import { findPackSizes, PACK_PATTERNS } from './sizeCatalog/quantity.js';
+
 /**
  * Pure fuzzy name-matching logic, split out of partMatch.ts so it can be
  * reused (e.g. by prisma/seed.ts's cross-catalog dedup) without pulling in
@@ -155,4 +158,158 @@ export function pickBestNameMatch(
   if (best.score - runnerUp < AMBIGUITY_MARGIN) return null;
 
   return { id: best.id, confidence: Number(best.score.toFixed(2)) };
+}
+
+// ─────────────────────────── receipt lines ───────────────────────────
+//
+// Matching a receipt line has to be stricter than finding a similar name. The
+// library is full of parts that differ in one number or one word, and it doesn't
+// hold everything a store sells: goBILDA's M4 screws aren't in it, so "most
+// similar" filed them as M3 screws. What a name *says* is compared instead.
+
+/** Each store's own name, which it prints or leaves out as it likes. */
+const OWN_NAME: Partial<Record<Vendor, string[]>> = {
+  GOBILDA: ['gobilda', 'servocity'],
+  REV: ['rev'],
+  AXON: ['axon'],
+  FERRA: ['ferra'],
+  MELONBOTICS: ['melonbotics'],
+  OFFSET: ['offset'],
+  MATA: ['mata'],
+  UXCELL: ['uxcell'],
+};
+
+/** Words that say which one of a product was bought, rather than which product. */
+const OPTION_WORDS = new Set(
+  (
+    'mm cm m in ft x v a w awg size length color colour style option type title default tooth t ' +
+    'black white red blue green yellow orange gray grey silver gold purple pink clear small medium large'
+  ).split(' '),
+);
+/** Words that add nothing: "Axon MAX Servo MK2" is the Axon MAX MK2. */
+const EMPTY_WORDS = new Set(['servo', 'robotics', 'ftc', 'frc', 'new', 'by', 'with', 'for', 'and', 'of', 'the']);
+
+interface Statement {
+  /** In order: "Threaded REV to Thru-Hole" is not "Thru-Hole REV to Threaded". */
+  words: string[];
+  /** In order too: "4mm Bore, 8mm OD" is not "8mm Bore, 4mm OD". */
+  numbers: string[];
+  /** Numbers that are part of a designation ("V3", "MK2"), not a size. */
+  versions: string[];
+  /** goBILDA's "5203 Series", which other listings of the part leave out. */
+  series: string | null;
+  packs: string;
+}
+
+function readStatement(name: string, vendor: Vendor): Statement {
+  let text = name
+    .toLowerCase()
+    .replace(/[®™℠⌀]/g, '')
+    .replace(/[×✕]/g, 'x')
+    .replace(/["“”″]/g, ' in ')
+    .replace(/([a-z])\+/g, '$1 plus ')
+    .replace(/\bw\//g, ' with ');
+  const packs = String(findPackSizes(text));
+  for (const pattern of PACK_PATTERNS) text = text.replace(pattern, ' ');
+  const series = text.match(/\b(\d{4})\s+series\b/)?.[1] ?? null;
+  text = text.replace(/\b\d{4}\s+series\b/, ' ');
+
+  const ignored = OWN_NAME[vendor] ?? [];
+  const words: string[] = [];
+  const numbers: string[] = [];
+  for (const [atom] of text.matchAll(/[a-z]+|\d+\/\d+|\d*\.?\d+/g)) {
+    // "8.0" and "8" are the same size.
+    if (/\d/.test(atom)) numbers.push(atom.includes('/') ? atom : String(Number(atom)));
+    else if (!EMPTY_WORDS.has(atom) && !ignored.includes(atom)) {
+      words.push(atom.length > 3 ? atom.replace(/s$/, '') : atom);
+    }
+  }
+  const versions = (text.match(/(?<![a-z\d])(?!x)[a-z]+\d+(?:\.\d+)?/g) ?? []) as string[];
+  return { words, numbers, versions, series, packs };
+}
+
+/** What `line` has beyond `part`, or null if `part` has anything `line` doesn't. */
+function beyond(line: string[], part: string[]): string[] | null {
+  let at = 0;
+  const extra = line.filter((item) => item !== part[at] || !++at);
+  return at === part.length ? extra : null;
+}
+
+/**
+ * How well a library part fits a receipt line, 0-1. Zero when the part's name
+ * says anything the receipt doesn't, since that is exactly the doubt a person
+ * should settle ("M3 screw" could be any of four lengths), or when the receipt
+ * says anything more than which size or colour was picked.
+ */
+function fit(line: Statement, part: Statement, exactOnly: boolean): number {
+  if (line.series && part.series && line.series !== part.series) return 0;
+  if (part.packs && part.packs !== line.packs) return 0;
+  if (line.versions.some((v) => !part.versions.includes(v))) return 0;
+
+  const words = beyond(line.words, part.words);
+  const numbers = beyond(line.numbers, part.numbers);
+  if (!words || !numbers || words.some((w) => !OPTION_WORDS.has(w))) return 0;
+
+  const extra = words.length + numbers.length + (line.packs === part.packs ? 0 : 1);
+  if (extra === 0) return 1;
+  const shared = part.words.length + part.numbers.length;
+  return exactOnly ? 0 : Math.min(0.95, shared / (shared + extra / 2));
+}
+
+const PACK_SUFFIX = /-pk\d+$|-\d+pk$/;
+
+export interface PartCandidate extends NameCandidate {
+  sku: string | null;
+}
+
+/**
+ * Finds the library part a receipt line is, or null when that isn't certain.
+ *
+ *  - The same SKU settles it (confidence 1).
+ *  - A SKU that only the receipt or only the library writes with its pack size
+ *    ("REV-41-1907" and "REV-41-1907-PK25") is the same product.
+ *  - Otherwise the names have to agree, and a part known to have some other SKU is
+ *    out of the running however alike its name is.
+ *
+ * Confidence 1 is only ever given for the same SKU or the same name, because the
+ * size catalogs then trust the part's name over the receipt's.
+ */
+export function createPartMatcher(candidates: PartCandidate[], vendor: Vendor) {
+  const parts = candidates.map((c) => ({
+    id: c.id,
+    sku: c.sku?.toLowerCase() ?? null,
+    // The scraped pages that group several sizes have a made-up "parent-" SKU.
+    ownSku: c.sku !== null && !c.sku.startsWith('parent'),
+    statement: readStatement(c.name, vendor),
+  }));
+
+  return (item: { name: string; sku?: string }): { id: string; confidence: number } | null => {
+    const sku = item.sku?.trim().toLowerCase();
+    if (sku) {
+      const exact = parts.find((p) => p.sku === sku);
+      if (exact) return { id: exact.id, confidence: 1 };
+
+      const bare = (s: string) => s.replace(/^parent-/, '').replace(PACK_SUFFIX, '');
+      const same = parts.filter(
+        (p) => p.sku && bare(p.sku) === bare(sku) && !(PACK_SUFFIX.test(p.sku) && PACK_SUFFIX.test(sku)),
+      );
+      if (same.length === 1) return { id: same[0].id, confidence: 0.95 };
+    }
+
+    const line = readStatement(item.name, vendor);
+    let best = { id: '', score: 0 };
+    let runnerUp = 0;
+    for (const part of parts) {
+      if (sku && part.ownSku) continue;
+      // Any store's parts could be on an "Other" receipt, so only the very same
+      // name will do there.
+      const score = fit(line, part.statement, vendor === 'OTHER');
+      if (score > best.score) {
+        runnerUp = best.score;
+        best = { id: part.id, score };
+      } else if (score > runnerUp) runnerUp = score;
+    }
+    if (best.score < NAME_MATCH_FLOOR || best.score - runnerUp < AMBIGUITY_MARGIN) return null;
+    return { id: best.id, confidence: Number(best.score.toFixed(2)) };
+  };
 }
