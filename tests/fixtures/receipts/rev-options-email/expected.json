@@ -1,0 +1,13 @@
+{
+  "vendor": "REV",
+  "synthetic": true,
+  "note": "Not a real receipt. The layout is BigCommerce's order email (REV's store runs on it), as seen in the real gobilda-2026-08-email fixture, with an option line under the SKU. Names and SKUs of the screws are from REV's product pages; prices are made up. The pack size of the screws is in the option and the SKU.",
+  "orderTotal": 114.9,
+  "purchasedAt": "2026-12-03",
+  "items": [
+    { "sku": "REV-41-1359-PK100", "name": "M3 Hex Cap Screws - Size: M3 x 8mm Hex Cap Screws - 100 Pack", "quantity": 2, "unitPrice": 10.5, "lineTotal": 21.0 },
+    { "sku": "REV-41-1361-PK100", "name": "M3 Nylock Nuts - 100 Pack", "quantity": 1, "unitPrice": 5.5, "lineTotal": 5.5 },
+    { "sku": "REV-41-1432", "name": "15mm Extrusions - Length: 420mm", "quantity": 4, "unitPrice": 7.0, "lineTotal": 28.0 },
+    { "sku": "REV-11-1271", "name": "Through Bore Encoder", "quantity": 1, "unitPrice": 48.0, "lineTotal": 48.0 }
+  ]
+}

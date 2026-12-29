@@ -1,0 +1,14 @@
+{
+  "vendor": "GOBILDA",
+  "synthetic": true,
+  "note": "Not a real receipt. An HTML version of the layout in the real gobilda-2026-08-email fixture. The screw names and the shape of their SKUs are from goBILDA's product pages; prices are made up. None of these M4 screws are in the parts library, and the last line is a hub, not a screw.",
+  "orderTotal": 63.9,
+  "purchasedAt": "2026-12-03",
+  "items": [
+    { "sku": "2800-0004-0008", "name": "2800 Series Zinc-Plated Steel Socket Head Screw (M4 x 0.7mm, 8mm Length) - 25 Pack", "quantity": 2, "unitPrice": 2.99, "lineTotal": 5.98 },
+    { "sku": "2800-0004-0010", "name": "2800 Series Zinc-Plated Steel Socket Head Screw (M4 x 0.7mm, 10mm Length) - 25 Pack", "quantity": 1, "unitPrice": 2.99, "lineTotal": 2.99 },
+    { "sku": "2802-0004-0008", "name": "2802 Series Zinc-Plated Steel Button Head Screw (M4 x 0.7mm, 8mm Length) - 25 Pack", "quantity": 3, "unitPrice": 2.99, "lineTotal": 8.97 },
+    { "sku": "2800-0004-0016-250PK", "name": "M4 x 0.7mm Zinc-Plated Socket Head Screw (16mm Length) - 250 Pack", "quantity": 1, "unitPrice": 19.99, "lineTotal": 19.99 },
+    { "sku": "1314-0016-0006", "name": "1314 Series Steel Set-Screw Hub (6mm Bore)", "quantity": 2, "unitPrice": 7.99, "lineTotal": 15.98 }
+  ]
+}

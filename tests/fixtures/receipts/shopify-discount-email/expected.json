@@ -1,0 +1,11 @@
+{
+  "vendor": "FERRA",
+  "synthetic": true,
+  "note": "Not a real receipt. The layout is Shopify's default order confirmation: 'Title × quantity', the variant on its own line, a discount code with the old price crossed out, and one price per line. Product names and prices are made up.",
+  "orderTotal": 39.55,
+  "items": [
+    { "name": "Parallel 20AWG Locking Servo Cable - 300mm / Black", "quantity": 4, "unitPrice": 5.39, "lineTotal": 21.56 },
+    { "name": "XT30U Connectors (10 Pack)", "quantity": 1, "unitPrice": 9.99, "lineTotal": 9.99 },
+    { "name": "Silicone Driver Hub Case", "quantity": 1, "unitPrice": 0.0, "lineTotal": 0.0 }
+  ]
+}

@@ -38,6 +38,8 @@ against a resubmission of the same real receipt, which now parses all 11 lines
 with the correct name, SKU, quantity, and price. The real receipt replaced the
 placeholder `tests/fixtures/receipts/gobilda-stacked-text` fixture, which was
 explicitly marked for this ("Replace input.txt with a real one").
+(`parseBySku` and this pre-pass were replaced on 2026-12-29 by the shared reader
+in `src/services/ocr/vendors/lineItems.ts`, which still passes that fixture.)
 
 Two of the eleven lines matched an existing seeded part at 0.63 confidence —
 correctly a *different* variant (wrong hole count / wrong gear ratio) than

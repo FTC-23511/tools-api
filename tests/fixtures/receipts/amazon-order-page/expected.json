@@ -1,0 +1,12 @@
+{
+  "vendor": "OTHER",
+  "synthetic": true,
+  "note": "Not a real receipt. The layout follows the public sample order pages of the open source amazon-orders library, copied as text: the quantity is a badge above the title and only appears above one, and the price is a single unit price written twice. Titles are in the style of real listings; prices are made up. The second line never says how many screws are in it.",
+  "orderTotal": 51.17,
+  "purchasedAt": "2026-12-01",
+  "items": [
+    { "name": "uxcell M3x10mm 304 Stainless Steel Hex Socket Head Cap Screws Bolts 50pcs", "quantity": 2, "unitPrice": 8.49, "lineTotal": 16.98 },
+    { "name": "M3 x 16mm Button Head Socket Cap Screws, Black Oxide Alloy Steel", "quantity": 1, "unitPrice": 9.99, "lineTotal": 9.99 },
+    { "name": "2GT Timing Belt 6mm Width 200mm Closed Loop, 100 Teeth, Pack of 5", "quantity": 3, "unitPrice": 6.66, "lineTotal": 19.98 }
+  ]
+}

@@ -3,11 +3,14 @@
 Labelled receipts used by `npm run accuracy` to measure whether digital receipt
 parsing clears the **>90% accuracy** bar.
 
-> **Every fixture here is currently synthetic** — invented by reading the parser
-> code, in the shape real confirmations take. The harness reports 100% on them,
-> which only proves the parsers behave as designed on layouts we made up. It is
-> **not** evidence of real-world accuracy. The corpus only becomes meaningful once
-> it contains real order confirmations.
+> **Only three fixtures are real receipts**, all from goBILDA: the ones whose
+> `expected.json` has no `"synthetic": true`. The rest are reconstructions of
+> known layouts, and each says in its `note` where its layout comes from. They
+> show that the reader handles the layouts we know about. They are **not**
+> evidence of how it does on real REV, Shopify or Amazon receipts.
+>
+> `tests/receiptScale.test.ts` does the same job at scale: it puts every part in
+> the library through every layout in `tests/helpers/receiptLayouts.ts`.
 
 ## Adding a real receipt (the useful thing to do)
 

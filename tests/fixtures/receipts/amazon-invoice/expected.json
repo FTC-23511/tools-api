@@ -1,0 +1,12 @@
+{
+  "vendor": "OTHER",
+  "synthetic": true,
+  "note": "Not a real receipt. The layout is Amazon's printable invoice ('2 of: title', then the seller and a single unit price), written from public descriptions of it. Titles are in the style of real listings; prices are made up. The last line never says how many screws are in it, and a screwdriver is not a screw.",
+  "orderTotal": 35.46,
+  "purchasedAt": "2026-12-01",
+  "items": [
+    { "name": "uxcell M4x12mm Button Head Socket Cap Screws, 304 Stainless Steel, 40pcs", "quantity": 2, "unitPrice": 9.49, "lineTotal": 18.98 },
+    { "name": "#2 Phillips Screwdriver with Magnetic Tip", "quantity": 1, "unitPrice": 7.99, "lineTotal": 7.99 },
+    { "name": "M5-0.8 x 20mm Socket Head Cap Screws, Black Oxide Finish", "quantity": 1, "unitPrice": 5.49, "lineTotal": 5.49 }
+  ]
+}

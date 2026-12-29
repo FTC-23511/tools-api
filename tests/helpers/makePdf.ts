@@ -12,11 +12,13 @@ function escapePdfText(value: string): string {
 }
 
 export function makeTextPdf(lines: string[]): Buffer {
+  // Tall enough for every line: text that falls off the page is not extracted.
+  const height = Math.max(792, lines.length * 14 + 104);
   const content = [
     'BT',
     '/F1 11 Tf',
     '14 TL',
-    '54 740 Td',
+    `54 ${height - 52} Td`,
     ...lines.flatMap((line) => [`(${escapePdfText(line)}) Tj`, 'T*']),
     'ET',
   ].join('\n');
@@ -24,10 +26,10 @@ export function makeTextPdf(lines: string[]): Buffer {
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] ' +
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 ${height}] ` +
       '/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
     `<< /Length ${Buffer.byteLength(content, 'latin1')} >>\nstream\n${content}\nendstream`,
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
   ];
 
   // Assemble body while recording each object's byte offset for the xref table.

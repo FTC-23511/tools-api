@@ -1,0 +1,12 @@
+{
+  "vendor": "OFFSET",
+  "synthetic": true,
+  "note": "Not a real receipt. The layout is WooCommerce's default order email: Product, Quantity and Price columns, where Price is the line's total and no SKU is printed. Offset's store looks like it runs on WooCommerce, but no real Offset receipt was available. Product names and prices are made up.",
+  "orderTotal": 56.43,
+  "purchasedAt": "2026-12-02",
+  "items": [
+    { "name": "45 Degree Mounting Block", "quantity": 4, "unitPrice": 7.99, "lineTotal": 31.96 },
+    { "name": "4 Hole Threaded Square Beam", "quantity": 2, "unitPrice": 5.99, "lineTotal": 11.98 },
+    { "name": "M4 x 10mm Button Head Screws - 50 Pack", "quantity": 1, "unitPrice": 6.49, "lineTotal": 6.49 }
+  ]
+}

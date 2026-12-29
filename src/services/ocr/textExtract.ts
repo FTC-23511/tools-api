@@ -13,24 +13,25 @@ export const PDF_TYPES = new Set(['application/pdf']);
  * Convert an HTML order-confirmation email to text.
  *
  * Line structure carries the meaning here: vendors lay items out in tables, so
- * each cell has to become its own line for the block parsers to group them.
+ * each cell has to become its own line for the parsers to group them. Lining the
+ * cells up in columns instead leaves no gap after the longest one, which runs a
+ * name into its SKU and a quantity into its price.
  * Links and images are dropped — a bare tracking URL on its own line only
  * confuses price and quantity detection.
  */
 export function htmlToText(html: string): string {
+  const ownLine = { format: 'block', options: { leadingLineBreaks: 1, trailingLineBreaks: 1 } };
   return convert(html, {
     wordwrap: false,
     selectors: [
       { selector: 'a', options: { ignoreHref: true } },
       { selector: 'img', format: 'skip' },
-      // One line per cell rather than tab-separated columns.
-      // Cells wrap at 60 characters by default, which splits a long product name
-      // and leaves the parser with only a piece of it.
-      {
-        selector: 'table',
-        format: 'dataTable',
-        options: { colSpacing: 0, rowSpacing: 0, maxColumnWidth: Infinity },
-      },
+      ...['table', 'tr', 'td', 'th'].map((selector) => ({ selector, ...ownLine })),
+      // Headings are upper-cased by default, and a product name can be in one.
+      ...['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].map((selector) => ({
+        selector,
+        options: { uppercase: false },
+      })),
     ],
   });
 }
