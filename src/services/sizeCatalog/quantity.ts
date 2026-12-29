@@ -29,7 +29,7 @@ export interface QuantityReading {
 
 export const PACK_PATTERNS = [
   /\b(\d{1,4})\s*-?\s*(?:packs?|pk|pcs?|pieces?|count|ct)\b/gi,
-  /\b(?:pack|pkg|set|bag|box|lot|qty)\s*of\s*(\d{1,4})\b/gi,
+  /\b(?:packs?|pkgs?|sets?|bags?|box(?:es)?|lots?|qty)\s*of\s*(\d{1,4})\b/gi,
   /-pk(\d{1,4})\b/gi,
 ];
 

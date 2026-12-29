@@ -54,7 +54,7 @@ const NEGATIVE = new RegExp(String.raw`[-−–]\s?\$\s?${AMOUNT}|\(\s*[-−]?\$
  * ($217.91)", "Visa ending 4242", "You saved $12.00", "GST $4.10".
  */
 const NOT_AN_ITEM =
-  /sub\s*-?total|shipping|handling|\btax(?:es)?\b|\btotal\b|discount|coupon|promo|order\s*(?:#|number)|invoice|payment|billing|ship\s*to|bill\s*to|tracking|credit\s*card|debit\s*card|\bvisa\b|mastercard|\bamex\b|american\s*express|\bpaypal\b|card\s*ending|ending\s*in\s*\d|(?:[x*•]\s*){3,}\d{2,4}|cardholder|auth(?:orization)?\s*(?:code|#)|approval\s*(?:code|#)|you\s*saved|\bsavings\b|\brewards\b|loyalty|store\s*credit|gift\s*card|\bgst\b|\bhst\b|\bpst\b|\bqst\b|\bvat\b|^(?:(?:processing|service|convenience|handling|recycling)\s+)?fees?\b|^(?:tip|donation|dut(?:y|ies)|surcharge|insurance|package protection|amount (?:paid|due)|balance|change|cash|paid)\b|\brefund/i;
+  /sub\s*-?total|shipping|handling|\btax(?:es)?\b|\btotal\b|discount|coupon|promo|order\s*(?:#|number)|invoice|payment|billing|ship\s*to|bill\s*to|tracking|credit\s*card|debit\s*card|\bvisa\b|mastercard|\bamex\b|american\s*express|\bpaypal\b|card\s*ending|ending\s*in\s*\d|(?:[x*•]\s*){3,}\d{2,4}|cardholder|auth(?:orization)?\s*(?:code|#)|approval\s*(?:code|#)|you\s*saved|\bsavings\b|\brewards\b|loyalty|store\s*credit|gift\s*card|\bgst\b|\bhst\b|\bpst\b|\bqst\b|\bvat\b|^(?:(?:processing|service|convenience|handling|recycling)\s+)?fees?\b|^(?:tip|merchandise|donation|dut(?:y|ies)|surcharge|insurance|package protection|amount (?:paid|due)|balance|change|cash|paid)\b|\brefund/i;
 
 /** Lines that sit in among an item's fields without being one. */
 const NOISE = new RegExp(
@@ -63,6 +63,7 @@ const NOISE = new RegExp(
     String.raw`^(?:from|to|date|subject|cc|sent|reply-to|phone|email|e-mail)\s*:`,
     String.raw`^(?:hi|hello|dear|thanks|thank\s+you)\b`,
     String.raw`\border\s+(?:confirmation|summary|details?|items?|date|placed|received|history|status)\b|^(?:your|view(?: or edit)?(?: your)?)\s+order\b|\border$`,
+    String.raw`^\d+\s+items?(?=$|\s*[:(]|\s+\$)`,
     String.raw`^items?\s+(?:ordered|shipped|in\s+(?:this|your))\b|^placed\s+on\b|^or\s+visit\s+our\s+store`,
     String.raw`^we(?:'|’)?(?:re|ll| are| will)\b|^customer\s+information\b`,
     // Around each item on Amazon and BigCommerce
@@ -120,6 +121,9 @@ function isWrapped(before: string, after: string): boolean {
   );
 }
 
+/** McMaster-Carr counts in packs, in the column where other stores have a number. */
+const PACKS_CELL = /^(\d{1,4})\s+(?:packs?|pkgs?)$/i;
+
 const COLUMN_GAP = /\s*\t\s*| {2,}|\s\|\s/;
 
 export interface SkuFormat {
@@ -158,7 +162,17 @@ function readLine(line: string, format: SkuFormat, skuFirst: boolean): Field[] {
   // some names have a double space in them.
   const fields: Field[] = [];
   const oneCell = /^\d{1,4}\s+of\s*:/i.test(text);
-  for (const cell of oneCell ? [text.replace(/\s+/g, ' ')] : text.split(COLUMN_GAP)) {
+  const cells = oneCell ? [text.replace(/\s+/g, ' ')] : text.split(COLUMN_GAP);
+  // Beside a price and no other number, "2 packs" is how many were bought. Beside
+  // a number, or on a line of its own, it says how the product is sold.
+  const countsPacks =
+    cells.length > 2 && /\d\.\d{2}/.test(cells.at(-1)!) && !cells.some((c) => /^\d{1,4}$/.test(c));
+  for (const cell of cells) {
+    const packs = countsPacks && cell.match(PACKS_CELL)?.[1];
+    if (packs) {
+      fields.push({ kind: 'quantity', value: Number(packs) });
+      continue;
+    }
     for (const field of readCell(cell, format, skuFirst && fields.length <= 1)) {
       const last = fields.at(-1);
       if (field.kind === 'text' && last?.kind === 'text' && !last.isName) {
@@ -294,6 +308,19 @@ interface Draft {
   lastLine: number;
 }
 
+/** A part number in the first column with a name beside it, which only a new row has. */
+function startsRow(tokens: Token[], i: number): boolean {
+  const [before, token, beside] = [tokens[i - 1], tokens[i], tokens[i + 1]];
+  return (
+    token.kind === 'code' &&
+    beside?.kind === 'text' &&
+    before?.line !== token.line &&
+    beside.line === token.line &&
+    isPartNumber(token.code) &&
+    !isVariant(beside.text)
+  );
+}
+
 /** Group fields into items. An item is over once it has a price and another begins. */
 function groupFields(tokens: Token[], nameAboveSku: boolean): Draft[] {
   const drafts: Draft[] = [];
@@ -332,7 +359,7 @@ function groupFields(tokens: Token[], nameAboveSku: boolean): Draft[] {
         if (open && !priced && open.texts.length > 0 && !open.sku && next !== 'text') {
           open.sku = token.code;
           open.skuAt = open.texts.length;
-        } else if ((!open || priced) && next === 'text') {
+        } else if (next === 'text' && (!open || priced || startsRow(tokens, i))) {
           start(line).sku = token.code;
         } else if (open && !priced) {
           open.texts.push({ kind: 'text', text: token.code });
@@ -564,8 +591,12 @@ export function parseLineItems(lines: string[], format: SkuFormat): ParsedLineIt
     (heading !== undefined && /^(?:qty\s+|quantity\s+)?(?:sku|code|part|mpn)\S*\s+\S/i.test(heading)) ||
     (heading === undefined && known.anyCode === true && everyRowStartsWithCode(lines));
 
+  // Under "Line  Product  Ordered", rows start with their place in the list.
+  const numbered = lines.some((l) => HEADINGS.test(l) && /^line\s+(?!items?\b)/i.test(l));
   const tokens = lines.flatMap((text, line) =>
-    readLine(text, known, skuFirst).map((field): Token => ({ ...field, line })),
+    readLine(numbered ? text.replace(/^\d{1,3}\s+(?=\S)/, '') : text, known, skuFirst).map(
+      (field): Token => ({ ...field, line }),
+    ),
   );
 
   // Whether names sit above their SKUs or below, going by the ones that can only

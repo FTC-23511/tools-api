@@ -81,6 +81,7 @@ describe('readQuantity', () => {
   it.each([
     'GT2 Belt - 5 Pack',
     'GT2 Belt (Pack of 5)',
+    'GT2 Belt, Packs of 5',
     'GT2 Belt 5Pcs',
     'GT2 Belt 5 pieces',
     'BELT-PK5',

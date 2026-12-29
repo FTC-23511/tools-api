@@ -272,6 +272,36 @@ describe('SKUs', () => {
   });
 });
 
+describe('stores without a layout of their own here', () => {
+  it('reads a numbered table that counts in packs, as McMaster-Carr does', () => {
+    const table = [
+      'McMaster-Carr',
+      'Purchase Order 1203TEAM',
+      'Line\tProduct\tOrdered\tPrice\tTotal',
+      '1\t91290A115\tAlloy Steel Socket Head Screw, M3 x 0.5 mm Thread, 10 mm Long, Packs of 100\t2 packs\t$9.51\t$19.02',
+      '2\t90592A085\tSteel Hex Nut, M3 x 0.5 mm Thread, Packs of 100\t1 pack\t$1.78\t$1.78',
+      'Merchandise\t$20.80',
+      'Shipping\t$8.50',
+      'Total\t$29.30',
+    ].join('\n');
+    expect(read(table).items).toMatchObject([
+      { sku: '91290A115', name: 'Alloy Steel Socket Head Screw, M3 x 0.5 mm Thread, 10 mm Long, Packs of 100', quantity: 2, unitPrice: 9.51, lineTotal: 19.02 },
+      { sku: '90592A085', name: 'Steel Hex Nut, M3 x 0.5 mm Thread, Packs of 100', quantity: 1, unitPrice: 1.78, lineTotal: 1.78 },
+    ]);
+    expect(read(table).items).toHaveLength(2);
+  });
+
+  it('keeps a pack size that has its own column out of the quantity', () => {
+    expect(items('M3 Lock Nut\t100 Pack\t2\t$3.00\t$6.00')).toMatchObject([[expect.any(String), 2, 3, 6]]);
+  });
+
+  it('does not take a count of items for one', () => {
+    expect(items('M3 Hex Socket Cap Screws 440pcs\nQuantity 1\nItem price $12.99\nOrder total $12.99\n1 item $12.99')).toEqual([
+      ['M3 Hex Socket Cap Screws 440pcs', 1, 12.99, 12.99],
+    ]);
+  });
+});
+
 // A viewer can paste anything, and the reader runs on the server's one thread.
 it('is not held up by text that only looks like a receipt', () => {
   const start = performance.now();

@@ -10,7 +10,7 @@ otherwise take an hour of re-deriving.
 ## Session update: 2026-12-29 (branch `beta-receipts`, not pushed or deployed)
 
 **The receipt reader now handles parts and screws in the layouts we know of:**
-goBILDA, REV, Shopify, WooCommerce, Amazon and plain tables. The five per-store parsers are gone. One shared reader
+goBILDA, REV, Shopify, WooCommerce, Amazon, McMaster-Carr and plain tables. The five per-store parsers are gone. One shared reader
 (`src/services/ocr/vendors/lineItems.ts`) finds items from the order their facts
 come in, then checks them against the receipt's own subtotal.
 
