@@ -1,4 +1,5 @@
 import { prisma } from '../../lib/prisma.js';
+import { isLibraryScrew } from '../../services/sizeCatalog/libraryScrews.js';
 
 interface PartAgg {
   partId: string;
@@ -10,7 +11,11 @@ interface PartAgg {
   lastUnitCost: number | null;
   lastPurchasedAt: string | null;
   allExact: boolean;
+  isScrew: boolean;
 }
+
+/** Listed after Hardware, which screws used to be under. */
+const SCREWS = { id: 'screws', name: 'Screws', sort: 91 };
 
 interface CategoryAgg {
   categoryId: string;
@@ -28,16 +33,17 @@ interface CategoryAgg {
  * next call with no separate sync step.
  */
 export async function getTeamExpenses(teamId: string) {
-  const [entries, inventoryRows] = await Promise.all([
+  const [entries, inventoryRows, manufacturers] = await Promise.all([
     prisma.expenseEntry.findMany({
-      where: { teamId, partId: { not: null } },
+      where: { teamId, OR: [{ partId: { not: null } }, { name: { not: null } }] },
       include: {
+        receipt: { select: { vendor: true } },
         part: {
           select: {
             id: true,
             name: true,
             sku: true,
-            manufacturer: { select: { id: true, name: true, slug: true } },
+            manufacturer: { select: { id: true, name: true, slug: true, vendor: true } },
             category: { select: { id: true, name: true, sort: true } },
           },
         },
@@ -45,17 +51,38 @@ export async function getTeamExpenses(teamId: string) {
       orderBy: { createdAt: 'asc' },
     }),
     prisma.inventoryItem.findMany({ where: { teamId }, select: { partId: true, quantity: true } }),
+    prisma.manufacturer.findMany({ where: { vendor: { not: null } } }),
   ]);
+
+  /** The row a purchase belongs to. Screws are told apart by name. */
+  const itemOf = (entry: (typeof entries)[number]) => {
+    const { part, receipt } = entry;
+    if (part) {
+      const isScrew = isLibraryScrew(part);
+      return { ...part, category: isScrew ? SCREWS : part.category, isScrew };
+    }
+    // Excluded, not fabricated: a deleted part's spend history still exists as a
+    // row (see the schema comment on ExpenseEntry.part), but with no name or
+    // category to file it under, it can't appear in this grouped view.
+    if (entry.name === null) return null;
+    const manufacturer = manufacturers.find((m) => m.vendor === receipt?.vendor);
+    return {
+      id: `screw:${entry.name.toLowerCase()}`,
+      name: entry.name,
+      sku: null,
+      manufacturer: manufacturer ?? { id: 'other', name: 'Other', slug: 'other' },
+      category: SCREWS,
+      isScrew: true,
+    };
+  };
 
   const ownedByPartId = new Map(inventoryRows.map((r) => [r.partId, r.quantity]));
   const categories = new Map<string, CategoryAgg>();
 
   for (const entry of entries) {
-    // Excluded, not fabricated: a deleted part's spend history still exists
-    // as a row (see the schema comment on ExpenseEntry.part), but with no
-    // category to file it under, it can't appear in this grouped view.
-    if (!entry.part) continue;
-    const { category } = entry.part;
+    const item = itemOf(entry);
+    if (!item) continue;
+    const { category } = item;
 
     if (!categories.has(category.id)) {
       categories.set(category.id, {
@@ -67,20 +94,21 @@ export async function getTeamExpenses(teamId: string) {
     }
     const categoryBucket = categories.get(category.id)!;
 
-    if (!categoryBucket.parts.has(entry.part.id)) {
-      categoryBucket.parts.set(entry.part.id, {
-        partId: entry.part.id,
-        name: entry.part.name,
-        sku: entry.part.sku,
-        manufacturer: entry.part.manufacturer,
+    if (!categoryBucket.parts.has(item.id)) {
+      categoryBucket.parts.set(item.id, {
+        partId: item.id,
+        name: item.name,
+        sku: item.sku,
+        manufacturer: item.manufacturer,
         quantityPurchased: 0,
         totalSpent: 0,
         lastUnitCost: null,
         lastPurchasedAt: null,
         allExact: true,
+        isScrew: item.isScrew,
       });
     }
-    const partAgg = categoryBucket.parts.get(entry.part.id)!;
+    const partAgg = categoryBucket.parts.get(item.id)!;
 
     partAgg.quantityPurchased += entry.quantity;
     partAgg.totalSpent += Number(entry.totalCost);
@@ -101,7 +129,7 @@ export async function getTeamExpenses(teamId: string) {
           sku: p.sku,
           manufacturer: p.manufacturer,
           quantityPurchased: p.quantityPurchased,
-          currentQuantityOwned: ownedByPartId.get(p.partId) ?? 0,
+          currentQuantityOwned: ownedByPartId.get(p.partId) ?? (p.isScrew ? null : 0),
           totalSpent: p.totalSpent,
           averageUnitCost: p.quantityPurchased > 0 ? p.totalSpent / p.quantityPurchased : 0,
           lastUnitCost: p.lastUnitCost,

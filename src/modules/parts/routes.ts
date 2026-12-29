@@ -5,6 +5,7 @@ import { prisma } from '../../lib/prisma.js';
 import { env } from '../../config/env.js';
 import { badRequest, notFound } from '../../lib/errors.js';
 import { suggestProductUrl } from '../../services/productUrlLookup.js';
+import { isLibraryScrew } from '../../services/sizeCatalog/libraryScrews.js';
 import { sendPartSubmissionEmail } from '../../lib/email.js';
 import {
   createPartBody,
@@ -37,6 +38,17 @@ async function assertCatalogRefs(manufacturerId?: string, categoryId?: string) {
   ]);
   if (!manufacturer) throw badRequest('Unknown manufacturerId', 'INVALID_MANUFACTURER');
   if (!category) throw badRequest('Unknown categoryId', 'INVALID_CATEGORY');
+}
+
+/** goBILDA and REV screws are listed on the Screws page only, so one added here would vanish. */
+async function assertNotAScrew(name: string, manufacturerId: string) {
+  const manufacturer = await prisma.manufacturer.findUniqueOrThrow({ where: { id: manufacturerId } });
+  if (isLibraryScrew({ name, manufacturer })) {
+    throw badRequest(
+      `${manufacturer.name} screws go on the Screws page. Add them there instead.`,
+      'USE_SCREWS_PAGE',
+    );
+  }
 }
 
 const routes = async (app: FastifyInstance) => {
@@ -135,6 +147,7 @@ const routes = async (app: FastifyInstance) => {
       const userId = req.auth!.sub;
 
       await assertCatalogRefs(data.manufacturerId, data.categoryId);
+      await assertNotAScrew(data.name, data.manufacturerId);
 
       // A request for the shared library is skipped (not queued) when
       // something matching or already-pending exists — the team's own part
@@ -229,7 +242,7 @@ const routes = async (app: FastifyInstance) => {
       const teamId = req.auth!.teamId!;
       const existing = await prisma.part.findFirst({
         where: { id: req.params.id, scope: 'TEAM', createdByTeamId: teamId },
-        select: { id: true },
+        select: { id: true, name: true, manufacturerId: true },
       });
       if (!existing) {
         throw notFound(
@@ -239,6 +252,12 @@ const routes = async (app: FastifyInstance) => {
       }
 
       await assertCatalogRefs(req.body.manufacturerId, req.body.categoryId);
+      if (req.body.name !== undefined || req.body.manufacturerId !== undefined) {
+        await assertNotAScrew(
+          req.body.name ?? existing.name,
+          req.body.manufacturerId ?? existing.manufacturerId,
+        );
+      }
 
       const { unitCost, ...rest } = req.body;
       const updated = await prisma.part.update({

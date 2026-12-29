@@ -38,6 +38,8 @@ export const textReceiptBody = z.object({
    * Set explicitly only to force one reading of ambiguous content.
    */
   format: z.enum(['auto', 'text', 'html']).default('auto'),
+  /** Add it even though it looks like one that is already here. */
+  allowDuplicate: z.boolean().default(false),
 });
 
 const matchedPartSummary = z
@@ -60,6 +62,11 @@ export const lineItemSchema = z.object({
   matchConfidence: z.number(),
   applied: z.boolean(),
   matchedPart: matchedPartSummary,
+  /**
+   * Where confirming puts this line. SCREWS means the Screws page only, so it
+   * needs no matching part. Null means it still needs one.
+   */
+  destination: z.enum(['INVENTORY', 'SCREWS']).nullable(),
   /**
    * The belt catalog entry this line created, or null if it isn't a belt. A
    * non-empty `needsReview` means the uploader should be asked right away;
@@ -131,6 +138,9 @@ export const signedFileResponse = z.object({
 
 export const confirmResult = z.object({
   receipt: receiptSchema,
+  /** Lines added to inventory. */
   appliedCount: z.number().int(),
+  /** Lines that are only on the Screws page, with their cost now in expenses. */
+  screwCount: z.number().int(),
   skipped: z.array(z.object({ lineItemId: z.string(), reason: z.string() })),
 });

@@ -145,7 +145,7 @@ export async function buildServer() {
     if (error instanceof AppError) {
       return reply
         .status(error.statusCode)
-        .send({ error: { code: error.code, message: error.message } });
+        .send({ error: { code: error.code, message: error.message, details: error.details } });
     }
     if (error instanceof ZodError) {
       return reply.status(400).send({

@@ -15,7 +15,8 @@ const routes = async (app: FastifyInstance) => {
         tags: ['expenses'],
         summary: "Your team's spending, grouped by category then by part",
         description:
-          'Built from every inventory-quantity increase that had a knowable cost: an ' +
+          'Built from every inventory-quantity increase that had a knowable cost, and every ' +
+          'screw on a confirmed receipt (under "Screws", with no `currentQuantityOwned`): an ' +
           'exact price parsed off a confirmed receipt line (source RECEIPT), or a ' +
           "fallback to the part's own last known price for a manual inventory bump " +
           '(source ESTIMATED — that price may itself trace back to an earlier receipt, ' +
@@ -63,7 +64,7 @@ const routes = async (app: FastifyInstance) => {
           p.sku ?? '',
           p.manufacturer.name,
           String(p.quantityPurchased),
-          String(p.currentQuantityOwned),
+          p.currentQuantityOwned === null ? '' : String(p.currentQuantityOwned),
           p.lastUnitCost !== null ? p.lastUnitCost.toFixed(2) : '',
           p.averageUnitCost.toFixed(2),
           p.totalSpent.toFixed(2),

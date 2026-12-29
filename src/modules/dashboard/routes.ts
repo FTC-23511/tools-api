@@ -3,6 +3,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma.js';
 import { visibilityFilter } from '../parts/service.js';
+import { notLibraryScrews } from '../../services/sizeCatalog/libraryScrews.js';
 
 /**
  * Counts for a home screen, in one call.
@@ -66,8 +67,9 @@ const routes = async (app: FastifyInstance) => {
       const teamId = req.auth!.teamId;
       const isSuperAdmin = req.auth!.role === 'SUPER_ADMIN';
 
+      const notScrews = await notLibraryScrews();
       const [availableParts, pendingSubmissions] = await Promise.all([
-        prisma.part.count({ where: visibilityFilter(teamId) }),
+        prisma.part.count({ where: { AND: [visibilityFilter(teamId), notScrews] } }),
         isSuperAdmin
           ? prisma.part.count({ where: { scope: 'GLOBAL', status: 'PENDING' } })
           : Promise.resolve(0),

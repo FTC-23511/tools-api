@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma.js';
 import { tokenizeQuery } from '../../lib/textSearch.js';
 import { pickBestNameMatch } from '../../services/partMatch.js';
+import { notLibraryScrews } from '../../services/sizeCatalog/libraryScrews.js';
 
 // A Part with its manufacturer + category joined, plus (optionally) the
 // viewing team's inventory quantity.
@@ -45,7 +46,7 @@ export interface SearchParams {
 }
 
 export async function searchParts(params: SearchParams, viewerTeamId: string | null) {
-  const and: Prisma.PartWhereInput[] = [visibilityFilter(viewerTeamId)];
+  const and: Prisma.PartWhereInput[] = [visibilityFilter(viewerTeamId), await notLibraryScrews()];
 
   if (params.q) {
     // Each typed word must appear *somewhere* (name, SKU, description, or

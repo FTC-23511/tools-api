@@ -7,7 +7,31 @@ otherwise take an hour of re-deriving.
 
 ---
 
-## Session update: 2026-12-29 (branch `beta-receipts`, not pushed or deployed)
+## Session update: 2026-12-29, part 2 (branch `beta`, not pushed or deployed)
+
+**Going live needs, in this order:** the three `202612*` migrations, the backend,
+`npx tsx scripts/move-screws.ts` (look at what it prints, then `--apply`), the UI.
+
+- **Amazon.** Ten of the team's own Amazon PDFs now read exactly right, and four are
+  fixtures (redacted). They showed what the reconstructed layout had missed: names
+  wrap between any two words, "Estimated tax to be / collected:" wraps too, items
+  being returned are listed like any other, and uxcell calls its HTD belts "Pulley
+  Timing Belt", which used to rule them out as belts. Product links come from the
+  PDF's own links. A returned belt or screw is asked about (`RETURN_STARTED`).
+- **Repeated receipts.** Adding one again answers 409 `DUPLICATE_RECEIPT` and stores
+  nothing, until it is sent with `allowDuplicate`. The date is compared first, then
+  the order number, or else the total or the items. See `duplicateReceipt.ts`.
+- **goBILDA and REV screws are only on the Screws page.** Library parts that are
+  screws (19) are hidden from Parts, counts and matching, not deleted, because old
+  receipts and spending point at them. `libraryScrews.ts` decides. Confirming a
+  receipt records what a screw cost (`ExpenseEntry.name`, shown under "Screws") and
+  adds nothing to inventory. Three assortment packs stay in Parts: they hold many
+  lengths. `scripts/move-screws.ts` moves what teams already have in inventory.
+- Purchase dates are midnight UTC, so clients have to show them in UTC.
+
+---
+
+## Session update: 2026-12-29 (branch `beta`, not pushed or deployed)
 
 **The receipt reader now handles parts and screws in the layouts we know of:**
 goBILDA, REV, Shopify, WooCommerce, Amazon, McMaster-Carr and plain tables. The five per-store parsers are gone. One shared reader

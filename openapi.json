@@ -2680,7 +2680,7 @@
         "tags": [
           "receipts"
         ],
-        "description": "Send the text of an order confirmation email or web receipt. Plain text and HTML email bodies both work — HTML is detected automatically. Nothing is deciphered here: the characters are already exact, so no OCR and normally no model call is involved. Returns the parsed receipt with matched parts for review; call /confirm to apply it to inventory. Any team member can submit one, VIEWER included — finishing it (correcting a match, applying it to inventory, or deleting it) is TEAM_ADMIN-only.",
+        "description": "Send the text of an order confirmation email or web receipt. Plain text and HTML email bodies both work — HTML is detected automatically. Nothing is deciphered here: the characters are already exact, so no OCR and normally no model call is involved. Returns the parsed receipt with matched parts for review; call /confirm to apply it to inventory. If your team already has this receipt (same date, and the same total, items or order number), nothing is added and the answer is 409 DUPLICATE_RECEIPT with the earlier one in `error.details`; send `allowDuplicate` to add it anyway. Any team member can submit one, VIEWER included — finishing it (correcting a match, applying it to inventory, or deleting it) is TEAM_ADMIN-only.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2715,6 +2715,10 @@
                       "html"
                     ],
                     "default": "auto"
+                  },
+                  "allowDuplicate": {
+                    "type": "boolean",
+                    "default": false
                   }
                 },
                 "required": [
@@ -2853,6 +2857,14 @@
                             "additionalProperties": false,
                             "nullable": true
                           },
+                          "destination": {
+                            "type": "string",
+                            "enum": [
+                              "INVENTORY",
+                              "SCREWS"
+                            ],
+                            "nullable": true
+                          },
                           "belt": {
                             "type": "object",
                             "properties": {
@@ -2883,7 +2895,8 @@
                                     "PACK_SIZE_CONFLICT",
                                     "ORDER_QUANTITY_MISSING",
                                     "ORDER_QUANTITY_MATCHES_PACK",
-                                    "READ_FROM_PHOTO"
+                                    "READ_FROM_PHOTO",
+                                    "RETURN_STARTED"
                                   ]
                                 }
                               },
@@ -2954,7 +2967,8 @@
                                     "PACK_SIZE_CONFLICT",
                                     "ORDER_QUANTITY_MISSING",
                                     "ORDER_QUANTITY_MATCHES_PACK",
-                                    "READ_FROM_PHOTO"
+                                    "READ_FROM_PHOTO",
+                                    "RETURN_STARTED"
                                   ]
                                 }
                               },
@@ -2995,6 +3009,7 @@
                           "matchConfidence",
                           "applied",
                           "matchedPart",
+                          "destination",
                           "belt",
                           "screw"
                         ],
@@ -3172,7 +3187,7 @@
         "tags": [
           "receipts"
         ],
-        "description": "multipart/form-data with fields `vendor` and `file`. A PDF is read from its text layer, so a downloaded invoice needs no OCR. An image (jpg/png/webp/gif) is OCR'd, falling back to Claude vision only when that is not good enough — this is the physical-receipt path. For an emailed confirmation prefer POST /receipts, which is exact and cheaper. Any team member can upload one, VIEWER included — finishing it (correcting a match, applying it to inventory, or deleting it) is TEAM_ADMIN-only.",
+        "description": "multipart/form-data with fields `vendor` and `file`. A PDF is read from its text layer, so a downloaded invoice needs no OCR. An image (jpg/png/webp/gif) is OCR'd, falling back to Claude vision only when that is not good enough — this is the physical-receipt path. For an emailed confirmation prefer POST /receipts, which is exact and cheaper. Repeats are refused in the same way, unless a field `allowDuplicate` is `true`. Any team member can upload one, VIEWER included — finishing it (correcting a match, applying it to inventory, or deleting it) is TEAM_ADMIN-only.",
         "security": [
           {
             "bearerAuth": []
@@ -3300,6 +3315,14 @@
                             "additionalProperties": false,
                             "nullable": true
                           },
+                          "destination": {
+                            "type": "string",
+                            "enum": [
+                              "INVENTORY",
+                              "SCREWS"
+                            ],
+                            "nullable": true
+                          },
                           "belt": {
                             "type": "object",
                             "properties": {
@@ -3330,7 +3353,8 @@
                                     "PACK_SIZE_CONFLICT",
                                     "ORDER_QUANTITY_MISSING",
                                     "ORDER_QUANTITY_MATCHES_PACK",
-                                    "READ_FROM_PHOTO"
+                                    "READ_FROM_PHOTO",
+                                    "RETURN_STARTED"
                                   ]
                                 }
                               },
@@ -3401,7 +3425,8 @@
                                     "PACK_SIZE_CONFLICT",
                                     "ORDER_QUANTITY_MISSING",
                                     "ORDER_QUANTITY_MATCHES_PACK",
-                                    "READ_FROM_PHOTO"
+                                    "READ_FROM_PHOTO",
+                                    "RETURN_STARTED"
                                   ]
                                 }
                               },
@@ -3442,6 +3467,7 @@
                           "matchConfidence",
                           "applied",
                           "matchedPart",
+                          "destination",
                           "belt",
                           "screw"
                         ],
@@ -3611,6 +3637,14 @@
                             "additionalProperties": false,
                             "nullable": true
                           },
+                          "destination": {
+                            "type": "string",
+                            "enum": [
+                              "INVENTORY",
+                              "SCREWS"
+                            ],
+                            "nullable": true
+                          },
                           "belt": {
                             "type": "object",
                             "properties": {
@@ -3641,7 +3675,8 @@
                                     "PACK_SIZE_CONFLICT",
                                     "ORDER_QUANTITY_MISSING",
                                     "ORDER_QUANTITY_MATCHES_PACK",
-                                    "READ_FROM_PHOTO"
+                                    "READ_FROM_PHOTO",
+                                    "RETURN_STARTED"
                                   ]
                                 }
                               },
@@ -3712,7 +3747,8 @@
                                     "PACK_SIZE_CONFLICT",
                                     "ORDER_QUANTITY_MISSING",
                                     "ORDER_QUANTITY_MATCHES_PACK",
-                                    "READ_FROM_PHOTO"
+                                    "READ_FROM_PHOTO",
+                                    "RETURN_STARTED"
                                   ]
                                 }
                               },
@@ -3753,6 +3789,7 @@
                           "matchConfidence",
                           "applied",
                           "matchedPart",
+                          "destination",
                           "belt",
                           "screw"
                         ],
@@ -3990,6 +4027,14 @@
                       "additionalProperties": false,
                       "nullable": true
                     },
+                    "destination": {
+                      "type": "string",
+                      "enum": [
+                        "INVENTORY",
+                        "SCREWS"
+                      ],
+                      "nullable": true
+                    },
                     "belt": {
                       "type": "object",
                       "properties": {
@@ -4020,7 +4065,8 @@
                               "PACK_SIZE_CONFLICT",
                               "ORDER_QUANTITY_MISSING",
                               "ORDER_QUANTITY_MATCHES_PACK",
-                              "READ_FROM_PHOTO"
+                              "READ_FROM_PHOTO",
+                              "RETURN_STARTED"
                             ]
                           }
                         },
@@ -4091,7 +4137,8 @@
                               "PACK_SIZE_CONFLICT",
                               "ORDER_QUANTITY_MISSING",
                               "ORDER_QUANTITY_MATCHES_PACK",
-                              "READ_FROM_PHOTO"
+                              "READ_FROM_PHOTO",
+                              "RETURN_STARTED"
                             ]
                           }
                         },
@@ -4132,6 +4179,7 @@
                     "matchConfidence",
                     "applied",
                     "matchedPart",
+                    "destination",
                     "belt",
                     "screw"
                   ],
@@ -4149,7 +4197,7 @@
         "tags": [
           "receipts"
         ],
-        "description": "Adds each matched line item's quantity to inventory. Lines without a matched part are skipped and reported. Idempotent per line via the `applied` flag.",
+        "description": "Adds each matched line item's quantity to inventory. Screws (`destination` SCREWS) are already on the Screws page, so only their cost is recorded. Lines without a matched part are skipped and reported. Idempotent per line via the `applied` flag.",
         "requestBody": {
           "required": true,
           "content": {
@@ -4309,6 +4357,14 @@
                                 "additionalProperties": false,
                                 "nullable": true
                               },
+                              "destination": {
+                                "type": "string",
+                                "enum": [
+                                  "INVENTORY",
+                                  "SCREWS"
+                                ],
+                                "nullable": true
+                              },
                               "belt": {
                                 "type": "object",
                                 "properties": {
@@ -4339,7 +4395,8 @@
                                         "PACK_SIZE_CONFLICT",
                                         "ORDER_QUANTITY_MISSING",
                                         "ORDER_QUANTITY_MATCHES_PACK",
-                                        "READ_FROM_PHOTO"
+                                        "READ_FROM_PHOTO",
+                                        "RETURN_STARTED"
                                       ]
                                     }
                                   },
@@ -4410,7 +4467,8 @@
                                         "PACK_SIZE_CONFLICT",
                                         "ORDER_QUANTITY_MISSING",
                                         "ORDER_QUANTITY_MATCHES_PACK",
-                                        "READ_FROM_PHOTO"
+                                        "READ_FROM_PHOTO",
+                                        "RETURN_STARTED"
                                       ]
                                     }
                                   },
@@ -4451,6 +4509,7 @@
                               "matchConfidence",
                               "applied",
                               "matchedPart",
+                              "destination",
                               "belt",
                               "screw"
                             ],
@@ -4472,6 +4531,9 @@
                       "additionalProperties": false
                     },
                     "appliedCount": {
+                      "type": "integer"
+                    },
+                    "screwCount": {
                       "type": "integer"
                     },
                     "skipped": {
@@ -4497,6 +4559,7 @@
                   "required": [
                     "receipt",
                     "appliedCount",
+                    "screwCount",
                     "skipped"
                   ],
                   "additionalProperties": false
@@ -5746,7 +5809,8 @@
                                             "PACK_SIZE_CONFLICT",
                                             "ORDER_QUANTITY_MISSING",
                                             "ORDER_QUANTITY_MATCHES_PACK",
-                                            "READ_FROM_PHOTO"
+                                            "READ_FROM_PHOTO",
+                                            "RETURN_STARTED"
                                           ]
                                         }
                                       },
@@ -5886,7 +5950,8 @@
                                 "PACK_SIZE_CONFLICT",
                                 "ORDER_QUANTITY_MISSING",
                                 "ORDER_QUANTITY_MATCHES_PACK",
-                                "READ_FROM_PHOTO"
+                                "READ_FROM_PHOTO",
+                                "RETURN_STARTED"
                               ]
                             }
                           },
@@ -6119,7 +6184,8 @@
                           "PACK_SIZE_CONFLICT",
                           "ORDER_QUANTITY_MISSING",
                           "ORDER_QUANTITY_MATCHES_PACK",
-                          "READ_FROM_PHOTO"
+                          "READ_FROM_PHOTO",
+                          "RETURN_STARTED"
                         ]
                       }
                     },
@@ -6347,7 +6413,8 @@
                           "PACK_SIZE_CONFLICT",
                           "ORDER_QUANTITY_MISSING",
                           "ORDER_QUANTITY_MATCHES_PACK",
-                          "READ_FROM_PHOTO"
+                          "READ_FROM_PHOTO",
+                          "RETURN_STARTED"
                         ]
                       }
                     },
@@ -6610,7 +6677,8 @@
                                                   "PACK_SIZE_CONFLICT",
                                                   "ORDER_QUANTITY_MISSING",
                                                   "ORDER_QUANTITY_MATCHES_PACK",
-                                                  "READ_FROM_PHOTO"
+                                                  "READ_FROM_PHOTO",
+                                                  "RETURN_STARTED"
                                                 ]
                                               }
                                             },
@@ -6762,7 +6830,8 @@
                                 "PACK_SIZE_CONFLICT",
                                 "ORDER_QUANTITY_MISSING",
                                 "ORDER_QUANTITY_MATCHES_PACK",
-                                "READ_FROM_PHOTO"
+                                "READ_FROM_PHOTO",
+                                "RETURN_STARTED"
                               ]
                             }
                           },
@@ -6990,7 +7059,8 @@
                           "PACK_SIZE_CONFLICT",
                           "ORDER_QUANTITY_MISSING",
                           "ORDER_QUANTITY_MATCHES_PACK",
-                          "READ_FROM_PHOTO"
+                          "READ_FROM_PHOTO",
+                          "RETURN_STARTED"
                         ]
                       }
                     },
@@ -7213,7 +7283,8 @@
                           "PACK_SIZE_CONFLICT",
                           "ORDER_QUANTITY_MISSING",
                           "ORDER_QUANTITY_MATCHES_PACK",
-                          "READ_FROM_PHOTO"
+                          "READ_FROM_PHOTO",
+                          "RETURN_STARTED"
                         ]
                       }
                     },
@@ -7336,7 +7407,7 @@
         "tags": [
           "expenses"
         ],
-        "description": "Built from every inventory-quantity increase that had a knowable cost: an exact price parsed off a confirmed receipt line (source RECEIPT), or a fallback to the part's own last known price for a manual inventory bump (source ESTIMATED — that price may itself trace back to an earlier receipt, or to unitCost typed in by hand on POST /parts when adding a brand-new part). A quantity increase with no knowable cost at all creates no row — never a fabricated one, so `allExact: false` on a part row is the honest signal that its total mixes in an estimate rather than only real receipt prices.",
+        "description": "Built from every inventory-quantity increase that had a knowable cost, and every screw on a confirmed receipt (under \"Screws\", with no `currentQuantityOwned`): an exact price parsed off a confirmed receipt line (source RECEIPT), or a fallback to the part's own last known price for a manual inventory bump (source ESTIMATED — that price may itself trace back to an earlier receipt, or to unitCost typed in by hand on POST /parts when adding a brand-new part). A quantity increase with no knowable cost at all creates no row — never a fabricated one, so `allExact: false` on a part row is the honest signal that its total mixes in an estimate rather than only real receipt prices.",
         "security": [
           {
             "bearerAuth": []
@@ -7409,7 +7480,8 @@
                                   "type": "integer"
                                 },
                                 "currentQuantityOwned": {
-                                  "type": "integer"
+                                  "type": "integer",
+                                  "nullable": true
                                 },
                                 "totalSpent": {
                                   "type": "number"

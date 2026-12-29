@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const expensePartRowSchema = z.object({
+  // Only a key for the row when it is a screw, which has no part of its own.
   partId: z.string(),
   name: z.string(),
   sku: z.string().nullable(),
@@ -10,7 +11,8 @@ export const expensePartRowSchema = z.object({
   // higher (received before expense tracking existed, or via a part with no
   // known price at the time).
   quantityPurchased: z.number().int(),
-  currentQuantityOwned: z.number().int(),
+  // Null for a screw: the Screws page counts single screws, and this is packs.
+  currentQuantityOwned: z.number().int().nullable(),
   totalSpent: z.number(),
   averageUnitCost: z.number(),
   lastUnitCost: z.number().nullable(),

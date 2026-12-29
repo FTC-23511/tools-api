@@ -2,6 +2,7 @@ import type { Prisma, Vendor } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { visibilityFilter } from '../modules/parts/service.js';
 import type { ParsedLineItem } from './ocr/types.js';
+import { isLibraryScrew } from './sizeCatalog/libraryScrews.js';
 import {
   AMBIGUITY_MARGIN,
   createPartMatcher,
@@ -25,6 +26,8 @@ export interface MatchedLine extends ParsedLineItem {
  *    counts, since that is the SKU the library gives parts sold there.
  *  - Otherwise the part of the vendor's manufacturer that the name describes and
  *    nothing else does (see createPartMatcher).
+ *  - A goBILDA or REV screw is only matched to the very same one, which gives it a
+ *    product link. It goes on the Screws page, so it needs no part.
  */
 export async function matchLineItems(
   items: ParsedLineItem[],
@@ -42,8 +45,9 @@ export async function matchLineItems(
   };
   const candidates = await prisma.part.findMany({
     where: candidateWhere,
-    select: { id: true, name: true, sku: true },
+    select: { id: true, name: true, sku: true, manufacturer: { select: { vendor: true } } },
   });
+  const screwIds = new Set(candidates.filter(isLibraryScrew).map((p) => p.id));
 
   const matchPart = createPartMatcher(candidates, vendor);
 
@@ -51,6 +55,7 @@ export async function matchLineItems(
   for (const item of items) {
     const asin = item.productUrl?.match(/amazon\.com\/dp\/(\w{10})$/)?.[1];
     let match = matchPart(item);
+    if (match && match.confidence < 1 && screwIds.has(match.id)) match = null;
 
     // The exact SKU may belong to a part from another manufacturer.
     const skus = [item.sku, asin].filter((sku) => sku !== undefined);

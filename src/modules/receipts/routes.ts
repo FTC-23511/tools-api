@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
-import type { Prisma, Vendor } from '@prisma/client';
+import type { Prisma, Receipt, Vendor } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma.js';
 import { env, supabaseStorageEnabled } from '../../config/env.js';
@@ -17,7 +17,9 @@ import { runReceiptExtraction } from '../../services/ocr/pipeline.js';
 import { getTeamAnthropicApiKey } from '../../lib/teamAnthropicKey.js';
 import { looksLikeHtml } from '../../services/ocr/textExtract.js';
 import type { ExtractionResult, ReceiptInput } from '../../services/ocr/types.js';
+import { findSameReceipt } from '../../services/duplicateReceipt.js';
 import { matchLineItems } from '../../services/partMatch.js';
+import { destinationOf } from '../../services/sizeCatalog/libraryScrews.js';
 import { buildCatalogEntries, resyncLine } from '../../services/sizeCatalog/sync.js';
 import {
   confirmBody,
@@ -131,6 +133,25 @@ async function storeExtraction(params: {
   ]);
 }
 
+function duplicateReceipt(receipt: Receipt): AppError {
+  const purchasedAt = receipt.purchasedAt?.toISOString() ?? null;
+  return new AppError(
+    409,
+    'DUPLICATE_RECEIPT',
+    `This looks like a receipt your team already added${
+      purchasedAt ? `, dated ${purchasedAt.slice(0, 10)}` : ''
+    }. Nothing was added.`,
+    {
+      receiptId: receipt.id,
+      vendor: receipt.vendor,
+      status: receipt.status,
+      purchasedAt,
+      orderTotal: receipt.orderTotal === null ? null : Number(receipt.orderTotal),
+      createdAt: receipt.createdAt.toISOString(),
+    },
+  );
+}
+
 /**
  * Extract, store, and mark the receipt FAILED if anything goes wrong.
  *
@@ -144,10 +165,13 @@ async function ingest(params: {
   teamId: string;
   vendor: Vendor;
   input: ReceiptInput;
+  allowDuplicate: boolean;
 }) {
   try {
     const apiKey = await getTeamAnthropicApiKey(params.teamId);
     const extraction = await runReceiptExtraction(params.input, apiKey);
+    const same = params.allowDuplicate ? null : await findSameReceipt(params.teamId, extraction);
+    if (same) throw duplicateReceipt(same);
     await storeExtraction({
       receiptId: params.receiptId,
       teamId: params.teamId,
@@ -155,6 +179,17 @@ async function ingest(params: {
       extraction,
     });
   } catch (err) {
+    // Asked about, and only added if the answer is yes. Until then there is no
+    // sign of it, and none of its belts or screws are counted.
+    if (err instanceof AppError && err.code === 'DUPLICATE_RECEIPT') {
+      const { filePath } = await prisma.receipt.delete({ where: { id: params.receiptId } });
+      if (filePath && supabaseStorageEnabled) {
+        await deleteReceiptFile(filePath).catch((e: unknown) =>
+          params.log.warn({ err: e, path: filePath }, 'duplicate receipt dropped but its file was not'),
+        );
+      }
+      throw err;
+    }
     params.log.error({ err }, 'receipt extraction failed');
     await prisma.receipt.update({
       where: { id: params.receiptId },
@@ -177,7 +212,7 @@ const routes = async (app: FastifyInstance) => {
         tags: ['receipts'],
         summary: 'Paste an order confirmation (the usual way to add a receipt)',
         description:
-          'Send the text of an order confirmation email or web receipt. Plain text and HTML email bodies both work — HTML is detected automatically. Nothing is deciphered here: the characters are already exact, so no OCR and normally no model call is involved. Returns the parsed receipt with matched parts for review; call /confirm to apply it to inventory. Any team member can submit one, VIEWER included — finishing it (correcting a match, applying it to inventory, or deleting it) is TEAM_ADMIN-only.',
+          'Send the text of an order confirmation email or web receipt. Plain text and HTML email bodies both work — HTML is detected automatically. Nothing is deciphered here: the characters are already exact, so no OCR and normally no model call is involved. Returns the parsed receipt with matched parts for review; call /confirm to apply it to inventory. If your team already has this receipt (same date, and the same total, items or order number), nothing is added and the answer is 409 DUPLICATE_RECEIPT with the earlier one in `error.details`; send `allowDuplicate` to add it anyway. Any team member can submit one, VIEWER included — finishing it (correcting a match, applying it to inventory, or deleting it) is TEAM_ADMIN-only.',
         security: [{ bearerAuth: [] }],
         body: textReceiptBody,
         response: { 201: receiptSchema },
@@ -185,7 +220,7 @@ const routes = async (app: FastifyInstance) => {
     },
     async (req, reply) => {
       const teamId = req.auth!.teamId!;
-      const { vendor, text, format } = req.body;
+      const { vendor, text, format, allowDuplicate } = req.body;
 
       const treatAsHtml = format === 'html' || (format === 'auto' && looksLikeHtml(text));
       const input: ReceiptInput = treatAsHtml
@@ -203,7 +238,7 @@ const routes = async (app: FastifyInstance) => {
         },
       });
 
-      await ingest({ log: req.log, receiptId: receipt.id, teamId, vendor, input });
+      await ingest({ log: req.log, receiptId: receipt.id, teamId, vendor, input, allowDuplicate });
 
       const full = await prisma.receipt.findUniqueOrThrow({
         where: { id: receipt.id },
@@ -222,7 +257,7 @@ const routes = async (app: FastifyInstance) => {
         tags: ['receipts'],
         summary: 'Upload a receipt file — a digital PDF invoice, or a photo of a paper receipt',
         description:
-          "multipart/form-data with fields `vendor` and `file`. A PDF is read from its text layer, so a downloaded invoice needs no OCR. An image (jpg/png/webp/gif) is OCR'd, falling back to Claude vision only when that is not good enough — this is the physical-receipt path. For an emailed confirmation prefer POST /receipts, which is exact and cheaper. Any team member can upload one, VIEWER included — finishing it (correcting a match, applying it to inventory, or deleting it) is TEAM_ADMIN-only.",
+          "multipart/form-data with fields `vendor` and `file`. A PDF is read from its text layer, so a downloaded invoice needs no OCR. An image (jpg/png/webp/gif) is OCR'd, falling back to Claude vision only when that is not good enough — this is the physical-receipt path. For an emailed confirmation prefer POST /receipts, which is exact and cheaper. Repeats are refused in the same way, unless a field `allowDuplicate` is `true`. Any team member can upload one, VIEWER included — finishing it (correcting a match, applying it to inventory, or deleting it) is TEAM_ADMIN-only.",
         consumes: ['multipart/form-data'],
         security: [{ bearerAuth: [] }],
         response: { 201: receiptSchema },
@@ -236,6 +271,7 @@ const routes = async (app: FastifyInstance) => {
       let fileBuffer: Buffer | null = null;
       let contentType = '';
       let filename: string | undefined;
+      let allowDuplicate = false;
 
       for await (const part of req.parts()) {
         if (part.type === 'file' && part.fieldname === 'file') {
@@ -245,6 +281,8 @@ const routes = async (app: FastifyInstance) => {
         } else if (part.type === 'field' && part.fieldname === 'vendor') {
           const value = String(part.value).toUpperCase();
           if (VENDORS.includes(value as Vendor)) vendor = value as Vendor;
+        } else if (part.type === 'field' && part.fieldname === 'allowDuplicate') {
+          allowDuplicate = part.value === 'true';
         }
       }
 
@@ -283,7 +321,7 @@ const routes = async (app: FastifyInstance) => {
         ? { kind: 'pdf', buffer: fileBuffer, vendor }
         : { kind: 'image', buffer: fileBuffer, contentType, vendor };
 
-      await ingest({ log: req.log, receiptId: receipt.id, teamId, vendor, input });
+      await ingest({ log: req.log, receiptId: receipt.id, teamId, vendor, input, allowDuplicate });
 
       const full = await prisma.receipt.findUniqueOrThrow({
         where: { id: receipt.id },
@@ -515,7 +553,7 @@ const routes = async (app: FastifyInstance) => {
         tags: ['receipts'],
         summary: 'Apply matched line items to your team inventory',
         description:
-          'Adds each matched line item\'s quantity to inventory. Lines without a matched part are skipped and reported. Idempotent per line via the `applied` flag.',
+          'Adds each matched line item\'s quantity to inventory. Screws (`destination` SCREWS) are already on the Screws page, so only their cost is recorded. Lines without a matched part are skipped and reported. Idempotent per line via the `applied` flag.',
         security: [{ bearerAuth: [] }],
         params: z.object({ id: z.string() }),
         body: confirmBody,
@@ -533,6 +571,7 @@ const routes = async (app: FastifyInstance) => {
       const requested = req.body.lineItemIds;
       const skipped: Array<{ lineItemId: string; reason: string }> = [];
       let appliedCount = 0;
+      let screwCount = 0;
 
       await prisma.$transaction(async (tx) => {
         for (const line of receipt.lineItems) {
@@ -541,7 +580,8 @@ const routes = async (app: FastifyInstance) => {
             skipped.push({ lineItemId: line.id, reason: 'already applied' });
             continue;
           }
-          if (!line.matchedPartId) {
+          const destination = destinationOf(line);
+          if (!destination) {
             skipped.push({ lineItemId: line.id, reason: 'no matched part' });
             continue;
           }
@@ -557,12 +597,17 @@ const routes = async (app: FastifyInstance) => {
             continue;
           }
 
-          await tx.inventoryItem.upsert({
-            where: { teamId_partId: { teamId, partId: line.matchedPartId } },
-            create: { teamId, partId: line.matchedPartId, quantity: line.quantity },
-            update: { quantity: { increment: line.quantity } },
-          });
-          appliedCount++;
+          // A screw is on the Screws page since the receipt was read, so only what
+          // it cost is left to record.
+          const partId = destination === 'INVENTORY' ? line.matchedPartId! : null;
+          if (partId) {
+            await tx.inventoryItem.upsert({
+              where: { teamId_partId: { teamId, partId } },
+              create: { teamId, partId, quantity: line.quantity },
+              update: { quantity: { increment: line.quantity } },
+            });
+            appliedCount++;
+          } else screwCount++;
 
           // Expense tracking: the line's own parsed price wins when present
           // (an exact figure from this actual purchase); otherwise fall back
@@ -571,12 +616,14 @@ const routes = async (app: FastifyInstance) => {
           // the part's lastKnownPrice, so it stays current for the *next*
           // line/adjustment that has no price of its own to go on.
           const linePrice = line.unitPrice !== null ? Number(line.unitPrice) : null;
-          const unitCost = linePrice ?? (line.matchedPart!.lastKnownPrice !== null ? Number(line.matchedPart!.lastKnownPrice) : null);
+          const knownPrice = line.matchedPart?.lastKnownPrice ?? null;
+          const unitCost = linePrice ?? (knownPrice !== null ? Number(knownPrice) : null);
           if (unitCost !== null) {
             await tx.expenseEntry.create({
               data: {
                 teamId,
-                partId: line.matchedPartId,
+                partId,
+                name: partId ? null : (line.matchedPart?.name ?? line.parsedName),
                 receiptId: receipt.id,
                 quantity: line.quantity,
                 unitCost,
@@ -590,8 +637,8 @@ const routes = async (app: FastifyInstance) => {
               },
             });
             // A free gift with an order says nothing about what the part costs.
-            if (linePrice) {
-              await tx.part.update({ where: { id: line.matchedPartId }, data: { lastKnownPrice: linePrice } });
+            if (linePrice && partId) {
+              await tx.part.update({ where: { id: partId }, data: { lastKnownPrice: linePrice } });
             }
           }
         }
@@ -604,7 +651,7 @@ const routes = async (app: FastifyInstance) => {
         where: { id: receipt.id },
         include: fullInclude,
       });
-      return { receipt: serializeReceipt(full), appliedCount, skipped };
+      return { receipt: serializeReceipt(full), appliedCount, screwCount, skipped };
     },
   );
 };

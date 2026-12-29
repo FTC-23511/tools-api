@@ -400,6 +400,10 @@ model ExpenseEntry {
   partId String?
   part   Part?   @relation(fields: [partId], references: [id])
 
+  // What was bought when it isn't a library part: a screw, which is only listed
+  // on the Screws page. Shown under "Screws" in GET /expenses.
+  name String?
+
   // Nullable, no onDelete: no delete route exists for Receipt today, but an
   // ESTIMATED/MANUAL entry never has one anyway, and this should survive a
   // delete route being added later without a migration.

@@ -17,10 +17,16 @@ function makeLine(over: Partial<{ id: string; quantity: number; unitPrice: numbe
     lineTotal: dec(lineTotal),
     matchConfidence: 1,
     applied: false,
-    matchedPartId: 'p1',
-    matchedPart: { id: 'p1', name: 'Nylon Spacer', sku: null, lastKnownPrice: dec(4), manufacturer: { name: 'goBILDA' } },
+    matchedPartId: 'p1' as string | null,
+    matchedPart: {
+      id: 'p1',
+      name: 'Nylon Spacer',
+      sku: null as string | null,
+      lastKnownPrice: dec(4),
+      manufacturer: { name: 'goBILDA', vendor: 'GOBILDA' },
+    } as { id: string; name: string } | null,
     beltEntry: null,
-    screwEntry: null,
+    screwEntry: null as object | null,
     receiptId: 'r1',
   };
 }
@@ -29,7 +35,7 @@ function makeLine(over: Partial<{ id: string; quantity: number; unitPrice: numbe
 let db: {
   lines: ReturnType<typeof makeLine>[];
   inventory: number;
-  expenses: Array<{ quantity: number; unitCost: unknown; totalCost: unknown; source: string }>;
+  expenses: Array<{ quantity: number; unitCost: unknown; totalCost: unknown; source: string; partId: string | null; name: string | null }>;
   lastKnownPrice: number | null;
 };
 
@@ -150,6 +156,37 @@ describe('confirming a receipt', () => {
     await confirm();
     expect(db.expenses.map((e) => Number(e.totalCost))).toEqual([0]);
     expect(db.lastKnownPrice).toBeNull();
+  });
+});
+
+describe('screws', () => {
+  const screwEntry = {
+    id: 's1', thread: 'M4', headType: 'SOCKET', lengthMm: dec(10), quantity: 50, orderQuantity: 2, packSize: 25, quantityDoubts: [],
+  };
+  const name = 'Socket Head Screw (M4 x 0.7mm, 10mm Length) - 25 Pack';
+
+  it('are only on the Screws page, and still count as spending', async () => {
+    db.lines = [{ ...makeLine({}), parsedName: name, matchedPartId: null, matchedPart: null, screwEntry }];
+    const res = await confirm();
+    expect(res).toMatchObject({ appliedCount: 0, screwCount: 1, skipped: [] });
+    expect(res.receipt.lineItems[0]).toMatchObject({ applied: true, destination: 'SCREWS' });
+    expect(db.inventory).toBe(0);
+    expect(db.expenses).toMatchObject([{ partId: null, name, quantity: 2 }]);
+  });
+
+  it("are not added to inventory for matching one of goBILDA's in the library either", async () => {
+    const line = makeLine({});
+    db.lines = [{ ...line, parsedName: name, matchedPart: { ...line.matchedPart!, name }, screwEntry }];
+    expect(await confirm()).toMatchObject({ appliedCount: 0, screwCount: 1 });
+    expect(db.inventory).toBe(0);
+    expect(db.expenses).toMatchObject([{ partId: null, name }]);
+  });
+
+  it('go to inventory when someone picks a part of the team for them', async () => {
+    db.lines = [{ ...makeLine({}), parsedName: name, screwEntry }];
+    expect(await confirm()).toMatchObject({ appliedCount: 1, screwCount: 0 });
+    expect(db.inventory).toBe(2);
+    expect(db.expenses).toMatchObject([{ partId: 'p1', name: null }]);
   });
 });
 

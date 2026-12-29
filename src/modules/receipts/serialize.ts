@@ -1,11 +1,12 @@
 import type { Prisma } from '@prisma/client';
 import { summarizeBeltEntry } from '../belts/service.js';
 import { summarizeScrewEntry } from '../screws/service.js';
+import { destinationOf } from '../../services/sizeCatalog/libraryScrews.js';
 
 const lineInclude = {
   beltEntry: true,
   screwEntry: true,
-  matchedPart: { include: { manufacturer: { select: { name: true } } } },
+  matchedPart: { include: { manufacturer: { select: { name: true, vendor: true } } } },
 } satisfies Prisma.ReceiptLineItemInclude;
 
 export type ReceiptWithLines = Prisma.ReceiptGetPayload<{
@@ -27,6 +28,7 @@ export function serializeLine(
     lineTotal: dec(line.lineTotal),
     matchConfidence: line.matchConfidence,
     applied: line.applied,
+    destination: destinationOf(line),
     belt: line.beltEntry ? summarizeBeltEntry(line.beltEntry) : null,
     screw: line.screwEntry ? summarizeScrewEntry(line.screwEntry) : null,
     matchedPart: line.matchedPart

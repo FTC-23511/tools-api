@@ -2,9 +2,12 @@
 export class AppError extends Error {
   statusCode: number;
   code: string;
+  /** Facts the client needs to act on the error, beyond showing its message. */
+  details?: Record<string, unknown>;
 
-  constructor(statusCode: number, code: string, message: string) {
+  constructor(statusCode: number, code: string, message: string, details?: Record<string, unknown>) {
     super(message);
+    this.details = details;
     this.name = 'AppError';
     this.statusCode = statusCode;
     this.code = code;

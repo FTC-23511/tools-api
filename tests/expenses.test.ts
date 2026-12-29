@@ -7,6 +7,7 @@ vi.mock('../src/lib/prisma.js', () => ({
   prisma: {
     expenseEntry: { findMany: (...args: unknown[]) => findManyExpenseEntryMock(...args) },
     inventoryItem: { findMany: (...args: unknown[]) => findManyInventoryItemMock(...args) },
+    manufacturer: { findMany: async () => [{ ...GOBILDA, vendor: 'GOBILDA' }] },
   },
 }));
 
@@ -93,8 +94,30 @@ describe('getTeamExpenses', () => {
     expect(result.grandTotal).toBe(62);
   });
 
+  it('puts screws together under Screws, whether or not they are in the library', async () => {
+    const name = 'Socket Head Screw (M3 x 0.5mm, 6mm Length) - 6 Pack';
+    const inLibrary = { id: 'part_2', name, sku: '2800-0003-0006', manufacturer: { ...GOBILDA, vendor: 'GOBILDA' }, category: HARDWARE };
+    const receipt = { vendor: 'GOBILDA' };
+    const m4 = 'Socket Head Screw (M4 x 0.7mm, 10mm Length) - 25 Pack';
+    findManyExpenseEntryMock.mockResolvedValueOnce([
+      entry({ part: inLibrary, totalCost: 2 }),
+      entry({ part: null, name: m4, receipt, quantity: 3, unitCost: 2.99, totalCost: 8.97 }),
+      entry({ part: null, name: m4, receipt, quantity: 1, unitCost: 2.99, totalCost: 2.99 }),
+      entry({ totalCost: 40 }),
+    ]);
+    findManyInventoryItemMock.mockResolvedValueOnce([]);
+
+    const { categories, grandTotal } = await getTeamExpenses('team_1');
+    expect(grandTotal).toBeCloseTo(53.96);
+    expect(categories.map((c) => c.categoryName)).toEqual(['Motors', 'Screws']);
+    expect(categories[1].parts).toMatchObject([
+      { name: m4, manufacturer: { name: 'goBILDA' }, quantityPurchased: 4, currentQuantityOwned: null },
+      { name, quantityPurchased: 1, currentQuantityOwned: null },
+    ]);
+  });
+
   it('excludes entries whose part has since been deleted (partId set null)', async () => {
-    findManyExpenseEntryMock.mockResolvedValueOnce([{ ...entry({}), part: null }]);
+    findManyExpenseEntryMock.mockResolvedValueOnce([{ ...entry({}), part: null, name: null }]);
     findManyInventoryItemMock.mockResolvedValueOnce([]);
 
     const result = await getTeamExpenses('team_1');
@@ -102,12 +125,12 @@ describe('getTeamExpenses', () => {
     expect(result.grandTotal).toBe(0);
   });
 
-  it('queries only this team\'s entries with a resolvable part', async () => {
+  it('queries only this team\'s entries that say what was bought', async () => {
     findManyExpenseEntryMock.mockResolvedValueOnce([]);
     findManyInventoryItemMock.mockResolvedValueOnce([]);
     await getTeamExpenses('team_42');
     expect(findManyExpenseEntryMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { teamId: 'team_42', partId: { not: null } } }),
+      expect.objectContaining({ where: { teamId: 'team_42', OR: [{ partId: { not: null } }, { name: { not: null } }] } }),
     );
     expect(findManyInventoryItemMock).toHaveBeenCalledWith(
       expect.objectContaining({ where: { teamId: 'team_42' } }),
