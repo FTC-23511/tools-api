@@ -7,6 +7,32 @@ otherwise take an hour of re-deriving.
 
 ---
 
+## Session update: 2026-12-29 (branch `beta-receipts`, not pushed or deployed)
+
+**The receipt reader now handles parts and screws in the layouts we know of:**
+goBILDA, REV, Shopify, WooCommerce, Amazon and plain tables. The five per-store parsers are gone. One shared reader
+(`src/services/ocr/vendors/lineItems.ts`) finds items from the order their facts
+come in, then checks them against the receipt's own subtotal.
+
+- Every library part was put through 14 layouts (38,342 lines). 99.9% came out
+  fully right, up from 25.4%. `tests/receiptScale.test.ts` repeats this. The
+  layouts are reconstructions: the only real receipts in the repo are the three
+  goBILDA fixtures. Real REV, Shopify and Amazon ones are still wanted.
+- Part matching (`createPartMatcher` in `src/services/nameMatch.ts`) needs the
+  same SKU, or a name that agrees on every word, size and pack. It used to take
+  the most similar name, so goBILDA's M4 screws, which the library doesn't have,
+  were added to inventory as M3 screws.
+- REV and goBILDA bulk packs carry the pack size in the SKU (`-PK100`, `-250PK`),
+  and the belt and screw counts now read it from there too.
+- Confirming twice at once used to add everything twice. Each line is now claimed
+  inside the transaction. Expenses use the printed line total, so discounts count.
+- Lines come back in the order the receipt printed them. This relies on their ids
+  being sorted, so keep that if ids are ever made differently.
+- REV's screws of every length match one library part, "M3 Hex Cap Screws",
+  because the library has no others. The screw catalog keeps the lengths apart.
+
+---
+
 ## Session update: 2026-12-24 (branch `beta`, not pushed or deployed)
 
 **Belt and screw catalogs, backend only.** `GET /belts` lists a team's belts by
