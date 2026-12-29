@@ -11,7 +11,11 @@ function escapePdfText(value: string): string {
   return value.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
 }
 
-export function makeTextPdf(lines: string[]): Buffer {
+/** `links` put a link over some of the lines, one box to a line as browsers do. */
+export function makeTextPdf(
+  lines: string[],
+  links: Array<{ url: string; lines: number[] }> = [],
+): Buffer {
   // Tall enough for every line: text that falls off the page is not extracted.
   const height = Math.max(792, lines.length * 14 + 104);
   const content = [
@@ -23,11 +27,19 @@ export function makeTextPdf(lines: string[]): Buffer {
     'ET',
   ].join('\n');
 
+  const annotations = links.flatMap(({ url, lines: covered }) =>
+    covered.map((n) => {
+      const y = height - 52 - 14 * n;
+      return `<< /Type /Annot /Subtype /Link /Rect [54 ${y - 2} 560 ${y + 10}] /A << /S /URI /URI (${escapePdfText(url)}) >> >>`;
+    }),
+  );
+
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
     `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 ${height}] ` +
-      '/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+      '/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R ' +
+      `/Annots [${annotations.join(' ')}] >>`,
     `<< /Length ${Buffer.byteLength(content, 'latin1')} >>\nstream\n${content}\nendstream`,
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
   ];

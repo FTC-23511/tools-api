@@ -76,9 +76,9 @@ describe('stacked digital order confirmation', () => {
 
   it('still reads the order date', () => {
     const date = new Date(parsed!.purchasedAt!);
-    expect(date.getFullYear()).toBe(2026);
-    expect(date.getMonth()).toBe(0);
-    expect(date.getDate()).toBe(23);
+    expect(date.getUTCFullYear()).toBe(2026);
+    expect(date.getUTCMonth()).toBe(0);
+    expect(date.getUTCDate()).toBe(23);
   });
 });
 

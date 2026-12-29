@@ -1,0 +1,10 @@
+{
+  "vendor": "OTHER",
+  "note": "A real order, printed to PDF from Amazon's Order Summary page. This is the PDF's text. The name, address, order number and card number are replaced. Both items are being returned.",
+  "orderTotal": 17.18,
+  "purchasedAt": "2026-10-09",
+  "items": [
+    { "name": "MECCANIXITY 5Pcs 152mm GT-2 Timing Belt 6mm Width 2mm Pitch Closed Loop", "quantity": 1, "unitPrice": 7.59, "lineTotal": 7.59 },
+    { "name": "WINSINN GT2 Timing Belt Pulley 16 Teeth, 5mm Bore, for 10mm Width Belt - Ideal for Automation, Robotics, Precision Machinery (5-Pack)", "quantity": 1, "unitPrice": 7.99, "lineTotal": 7.99 }
+  ]
+}

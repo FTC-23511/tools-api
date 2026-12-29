@@ -17,7 +17,9 @@ export type QuantityDoubt =
   /** Order quantity equals the pack size, so it may be the pack size read twice. */
   | 'ORDER_QUANTITY_MATCHES_PACK'
   /** Digits came from a photo, where a 1 and a 7 are easily confused. */
-  | 'READ_FROM_PHOTO';
+  | 'READ_FROM_PHOTO'
+  /** The order shows a return, so what was bought isn't what was kept. */
+  | 'RETURN_STARTED';
 
 export interface QuantityReading {
   /** Pieces per pack, when exactly one size is stated. */
@@ -52,6 +54,7 @@ export function readQuantity(params: {
   /** Whether the receipt printed the quantity, as opposed to it defaulting to 1. */
   orderQuantityStated: boolean;
   fromPhoto: boolean;
+  returnStarted?: boolean;
 }): QuantityReading {
   const { text, orderQuantity, orderQuantityStated, fromPhoto } = params;
   const sizes = findPackSizes(text);
@@ -65,6 +68,7 @@ export function readQuantity(params: {
     doubts.push('ORDER_QUANTITY_MATCHES_PACK');
   }
   if (fromPhoto) doubts.push('READ_FROM_PHOTO');
+  if (params.returnStarted) doubts.push('RETURN_STARTED');
 
   return { packSize, suggestedQuantity: orderQuantity * (packSize ?? 1), doubts };
 }

@@ -14,6 +14,8 @@ export interface ParsedLineItem {
    * treat as worth checking.
    */
   quantityStated?: boolean;
+  /** The receipt says it is being sent back, so some or all may not be kept. */
+  returnStarted?: boolean;
   /** Clean product page link, when the source carried one. */
   productUrl?: string;
   unitPrice?: number;

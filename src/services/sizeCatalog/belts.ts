@@ -58,6 +58,8 @@ function readWidth(text: string): number | null {
   const candidates = [
     text.match(/\b(\d{1,3}(?:\.\d+)?)\s*mm\s*(?:belt\s*)?(?:wide|width)\b/i)?.[1],
     text.match(/\bwidth\s*:?\s*(\d{1,3}(?:\.\d+)?)\s*mm\b/i)?.[1],
+    // "GT2-6-440MM" and "84mm-GT2-6": the pitch is always followed by the width.
+    text.match(/\b(?:GT-?2|2GT)-(\d{1,2})(?![\d.])(?!\s*mm)/i)?.[1],
   ];
   return candidates.map(number).find((n) => n !== null && n <= 60) ?? null;
 }
@@ -98,7 +100,10 @@ function readLength(text: string, pitchMm: number | null, widthMm: number | null
 export function parseBeltSpec(name: string): BeltSpec | null {
   // "... Belt for 3D Printer Pulley" is a belt; judge only what it is, not what
   // it fits.
-  const subject = name.split(/\bfor\b/i)[0];
+  const subject = name
+    .split(/\bfor\b/i)[0]
+    // uxcell's "Closed Loop Pulley Timing Belt" is a belt. "Timing Belt Pulley" isn't.
+    .replace(/\bpulleys?\s+(?=(?:(?:timing|synchronous|drive|rubber)\s+)*belts?\b)/gi, '');
   if (NOT_A_BELT.test(subject) || OTHER_PROFILE.test(subject)) return null;
 
   const code = name.match(CODE);

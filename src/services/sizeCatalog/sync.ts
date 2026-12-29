@@ -27,6 +27,7 @@ export interface CatalogLine {
   rawText?: string | null;
   quantity: number;
   quantityStated?: boolean;
+  returnStarted?: boolean;
   productUrl?: string;
   matchedPartId: string | null;
   matchConfidence: number;
@@ -46,6 +47,7 @@ export function readPurchase(source: ReceiptSource, line: CatalogLine, part: Mat
     orderQuantity: line.quantity,
     orderQuantityStated: line.quantityStated ?? false,
     fromPhoto: source.method === 'TESSERACT' || source.method === 'CLAUDE_VISION',
+    returnStarted: line.returnStarted,
   });
   return {
     teamId: source.teamId,
@@ -169,6 +171,7 @@ export async function resyncLine(
     quantityStated:
       opts.quantityCorrected ||
       (previous !== null && !previous.quantityDoubts.includes('ORDER_QUANTITY_MISSING')),
+    returnStarted: previous?.quantityDoubts.includes('RETURN_STARTED'),
     productUrl: previous?.productUrl ?? undefined,
     matchedPartId: row.matchedPartId,
     matchConfidence: row.matchConfidence,

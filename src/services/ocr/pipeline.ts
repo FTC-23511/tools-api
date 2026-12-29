@@ -5,8 +5,8 @@ import { extractText } from './tesseract.js';
 import { getVendorParser } from './vendors/index.js';
 import { parseWithClaude } from './claudeVision.js';
 import { parseTextWithClaude } from './claudeText.js';
-import { htmlToText, normalizeWhitespace, pdfToText } from './textExtract.js';
-import { extractProductLinks, linkForItem } from '../sizeCatalog/source.js';
+import { htmlToText, normalizeWhitespace, pdfLinks, pdfToText } from './textExtract.js';
+import { extractProductLinks, linkForItem, toProductLinks } from '../sizeCatalog/source.js';
 import type { ExtractionResult, ParsedReceipt, ReceiptInput } from './types.js';
 
 const TESSERACT_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
@@ -142,7 +142,15 @@ export async function runReceiptExtraction(
 
     case 'pdf': {
       const text = await pdfToText(input.buffer);
-      if (text) return parseDigitalText(text, input.vendor, 'PDF_TEXT', apiKey);
+      if (text) {
+        const result = await parseDigitalText(text, input.vendor, 'PDF_TEXT', apiKey);
+        // The receipt is just as good without its links.
+        const links = toProductLinks(await pdfLinks(input.buffer).catch(() => []));
+        for (const item of result.parsed.items) {
+          item.productUrl ??= linkForItem(item.name, links);
+        }
+        return result;
+      }
       // No text layer means a scan or photo saved as PDF. Rasterising it would
       // need another dependency, so ask for an image instead of failing vaguely.
       // Thrown as an AppError so the route surfaces this wording to the user.

@@ -18,10 +18,16 @@ const VENDOR_BRANDS: Partial<Record<Vendor, string>> = {
   REV: 'REV Robotics',
 };
 
+/** The shop on Amazon an item came from: "Sold by: Arelene". Not Amazon itself. */
+function sellerOf(itemText: string): string | null {
+  const seller = itemText.match(/\bsold by:?\s*([^|\n(]{2,60})/i)?.[1].trim();
+  return seller && !/^amazon\b/i.test(seller) ? seller : null;
+}
+
 /**
- * Brand from the listing itself, then the vendor the receipt was filed under,
- * then (for stores like V-Belt Guys that have no vendor of their own here) a
- * store name printed elsewhere on the receipt. Null rather than a guess.
+ * Brand from the listing itself, then who sold it, then the vendor the receipt was
+ * filed under, then (for stores like V-Belt Guys that have no vendor of their own
+ * here) a store name printed elsewhere on the receipt. Null rather than a guess.
  */
 export function detectBrand(params: {
   itemText: string;
@@ -32,6 +38,10 @@ export function detectBrand(params: {
 
   const inItem = find(params.itemText);
   if (inItem.length > 0) return inItem[0];
+
+  // Every item on such a receipt names its own seller, so the rest of the receipt
+  // says nothing about this one.
+  if (/\bsold by\b/i.test(params.itemText)) return sellerOf(params.itemText);
 
   const byVendor = VENDOR_BRANDS[params.vendor];
   if (byVendor) return byVendor;
@@ -87,6 +97,16 @@ export function extractProductLinks(html: string): Array<{ text: string; url: st
     if (url && text) links.push({ text, url });
   }
   return links;
+}
+
+/** The same from links already found, as in a PDF. */
+export function toProductLinks(
+  links: Array<{ text: string; url: string }>,
+): Array<{ text: string; url: string }> {
+  return links.flatMap((link) => {
+    const url = cleanProductUrl(link.url);
+    return url ? [{ text: normalize(link.text), url }] : [];
+  });
 }
 
 /** The link whose text is this item's name. Requires one unambiguous answer. */

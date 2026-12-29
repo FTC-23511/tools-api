@@ -27,7 +27,7 @@ type Field =
   | { kind: 'integer'; value: number }
   | { kind: 'money'; amount: number }
   /** Which of the two prices a store that prints only one is showing. */
-  | { kind: 'priceIs'; price: SinglePrice }
+  | { kind: 'priceIs'; price: SinglePrice; belowName?: boolean }
   /** A negative amount, which is a discount or a refund. */
   | { kind: 'discount' }
   /** Totals, shipping, payment: ends the item before it and is never part of one. */
@@ -54,7 +54,7 @@ const NEGATIVE = new RegExp(String.raw`[-−–]\s?\$\s?${AMOUNT}|\(\s*[-−]?\$
  * ($217.91)", "Visa ending 4242", "You saved $12.00", "GST $4.10".
  */
 const NOT_AN_ITEM =
-  /sub\s*-?total|shipping|handling|\btax(?:es)?\b|\btotal\b|discount|coupon|promo|order\s*(?:#|number)|invoice|payment|billing|ship\s*to|bill\s*to|tracking|credit\s*card|debit\s*card|\bvisa\b|mastercard|\bamex\b|american\s*express|\bpaypal\b|card\s*ending|ending\s*in\s*\d|(?:[x*•]\s*){3,}\d{2,4}|cardholder|auth(?:orization)?\s*(?:code|#)|approval\s*(?:code|#)|you\s*saved|\bsavings\b|\brewards\b|loyalty|store\s*credit|gift\s*card|\bgst\b|\bhst\b|\bpst\b|\bqst\b|\bvat\b|^(?:(?:processing|service|convenience|handling|recycling)\s+)?fees?\b|^(?:tip|merchandise|donation|dut(?:y|ies)|surcharge|insurance|package protection|amount (?:paid|due)|balance|change|cash|paid)\b|\brefund/i;
+  /sub\s*-?total|shipping|handling|\btax(?:es)?\b|\btotal\b|discount|coupon|promo|order\s*(?:#|number)|invoice|payment|billing|ship\s*to|bill\s*to|tracking|credit\s*card|debit\s*card|\bvisa\b|mastercard|\bamex\b|american\s*express|\bpaypal\b|card\s*ending|ending\s*in\s*\d|(?:[x*•]\s*){3,}\d{2,4}|cardholder|auth(?:orization)?\s*(?:code|#)|approval\s*(?:code|#)|you\s*saved|\bsavings\b|\brewards\b|loyalty|store\s*credit|^collected:|gift\s*card|\bgst\b|\bhst\b|\bpst\b|\bqst\b|\bvat\b|^(?:(?:processing|service|convenience|handling|recycling)\s+)?fees?\b|^(?:tip|merchandise|donation|dut(?:y|ies)|surcharge|insurance|package protection|amount (?:paid|due)|balance|change|cash|paid)\b|\brefund/i;
 
 /** Lines that sit in among an item's fields without being one. */
 const NOISE = new RegExp(
@@ -69,6 +69,8 @@ const NOISE = new RegExp(
     // Around each item on Amazon and BigCommerce
     String.raw`^(?:sold|supplied|shipped|fulfilled|ordered)\s+(?:by|on|from)\b`,
     String.raw`^(?:brand|condition|auto-delivered|availability)\s*:`,
+    String.raw`^(?:return|refund)\s+(?:started|requested|approved|received|issued|completed?|in\s+progress)\b|^(?:refunded|returned)\b`,
+    String.raw`^package\s+was\b|^view\s+related\b`,
     String.raw`^return(?:s|\b(?=\s+(?:or|window|eligib|and\s+product|items?|policy|complete)))`,
     String.raw`^(?:delivered|arriving|arrives|now\s+arriving|out\s+for\s+delivery|not\s+yet\s+(?:shipped|dispatched))\b`,
     String.raw`^your\s+(?:package|order|return|refund|item)\b|^\d+\s+shipments?\b|^shipment\s+\d`,
@@ -79,6 +81,11 @@ const NOISE = new RegExp(
   ].join('|'),
   'i',
 );
+
+/** Amazon heads each shipment with where it is, and that goes for all items under it. */
+const RETURN_HEADING =
+  /^(?:your\s+)?(?:return|refund)\s+(?:is\s+)?(?:started|requested|approved|received|issued|completed?|in\s+progress)\b|^(?:refunded|returned)\b/i;
+const DELIVERY_HEADING = /^(?:delivered|arriving|arrives|now\s+arriving|out\s+for\s+delivery|shipped|not\s+yet)\b/i;
 
 const HEADING = String.raw`(?:line\s+)?(?:items?|products?|names?|descriptions?|sku|code|mpn|part(?:\s*(?:no\.?|#|number))?|qty|quantity|ordered|unit|each|ea|per|price|cost|amount|total)`;
 /** A table's column headings, all on one line or one cell at a time. */
@@ -151,7 +158,7 @@ function readLine(line: string, format: SkuFormat, skuFirst: boolean): Field[] {
   if (!hasSku) {
     if (NEGATIVE.test(text)) return NOT_AN_ITEM.test(text) ? [{ kind: 'break' }] : [{ kind: 'discount' }];
     // Amazon names the seller straight after the item, and prices it singly.
-    if (/^sold\s+by\b/i.test(text)) return [{ kind: 'priceIs', price: 'unit' }];
+    if (/^sold\s+by\b/i.test(text)) return [{ kind: 'priceIs', price: 'unit', belowName: true }];
     if (HEADINGS.test(text) && !/^(?:sub)?total\W*$/i.test(text)) return [];
     if (NOISE.test(text)) return NOT_AN_ITEM.test(text) ? [{ kind: 'break' }] : [];
     if (NOT_AN_ITEM.test(text)) return [{ kind: 'break' }];
@@ -297,7 +304,7 @@ function readName(text: string): Field[] {
 }
 
 interface Draft {
-  texts: Array<Extract<Field, { kind: 'text' }>>;
+  texts: Array<Extract<Token, { kind: 'text' }>>;
   sku?: string;
   /** How many texts came before the SKU. */
   skuAt: number;
@@ -319,6 +326,26 @@ function startsRow(tokens: Token[], i: number): boolean {
     isPartNumber(token.code) &&
     !isVariant(beside.text)
   );
+}
+
+/**
+ * Make one name of the lines directly above `line`. A long one wraps between any
+ * two words ("270mm Pitch Length x 6mm" / "Width x 2.4mm Height"), so nothing in
+ * the text itself says that it goes on.
+ */
+function joinNameAbove(draft: Draft, line: number): void {
+  const name: Draft['texts'] = [];
+  let at = line;
+  while (draft.texts.length > 0 && at - draft.texts.at(-1)!.line <= 1) {
+    const text = draft.texts.pop()!;
+    at = text.line;
+    // The alt text of the product photo repeats the name.
+    if (text.text !== name[0]?.text) name.unshift(text);
+  }
+  if (name.length === 0) return;
+  const text = name.reduce((all, t) => `${all}${/\S-$/.test(all) || !all ? '' : ' '}${t.text}`, '');
+  draft.texts.push({ ...name.at(-1)!, text, lead: name[0].lead, isName: true });
+  draft.skuAt = Math.min(draft.skuAt, draft.texts.length);
 }
 
 /** Group fields into items. An item is over once it has a price and another begins. */
@@ -362,7 +389,7 @@ function groupFields(tokens: Token[], nameAboveSku: boolean): Draft[] {
         } else if (next === 'text' && (!open || priced || startsRow(tokens, i))) {
           start(line).sku = token.code;
         } else if (open && !priced) {
-          open.texts.push({ kind: 'text', text: token.code });
+          open.texts.push({ kind: 'text', text: token.code, line });
         }
         break;
       case 'sku': {
@@ -398,7 +425,7 @@ function groupFields(tokens: Token[], nameAboveSku: boolean): Draft[] {
         if (!open) return;
         open.priceIs = token.price;
         // Amazon's seller line comes straight after the name.
-        if (!priced && open.texts.length > 0) open.texts[open.texts.length - 1].isName = true;
+        if (token.belowName && !priced) joinNameAbove(open, line);
         break;
       case 'money':
         if (!open) return;
@@ -609,6 +636,14 @@ export function parseLineItems(lines: string[], format: SkuFormat): ParsedLineIt
   }, 0);
   const nameAboveSku = votes > 0;
 
+  // Whether each line is under a heading that says its items are going back.
+  let returning = false;
+  const isReturning = lines.map((l) => {
+    if (RETURN_HEADING.test(l)) returning = true;
+    else if (DELIVERY_HEADING.test(l)) returning = false;
+    return returning;
+  });
+
   const isKnownSku = (sku: string | undefined) => sku !== undefined && (format.pattern?.test(sku) ?? false);
   const drafts = groupFields(tokens, nameAboveSku).filter(
     (d) =>
@@ -630,6 +665,7 @@ export function parseLineItems(lines: string[], format: SkuFormat): ParsedLineIt
 
   const items = drafts.map((d) => toItem(d, readTexts(d, typicalTexts, nameAboveSku), lines));
   return reconcile(items.filter((i) => i.name.length > 0), lines).map(
-    ({ single: _single, firstLine: _firstLine, ...item }) => item,
+    ({ single: _single, firstLine, ...item }) =>
+      isReturning[firstLine] ? { ...item, returnStarted: true } : item,
   );
 }

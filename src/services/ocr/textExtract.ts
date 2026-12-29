@@ -59,6 +59,30 @@ export async function pdfToText(buffer: Buffer): Promise<string | null> {
   return normalized.length > 0 ? normalized : null;
 }
 
+/** Links in a PDF, each with the text it covers. Several boxes make up one link that wraps. */
+export async function pdfLinks(buffer: Buffer): Promise<Array<{ text: string; url: string }>> {
+  const { getDocumentProxy } = await import('unpdf');
+  const doc = await getDocumentProxy(new Uint8Array(buffer));
+  const links = new Map<string, string[]>();
+
+  for (let n = 1; n <= doc.numPages; n++) {
+    const page = await doc.getPage(n);
+    const [annotations, content] = await Promise.all([page.getAnnotations(), page.getTextContent()]);
+    for (const { url, rect } of annotations as Array<{ url?: string; rect: number[] }>) {
+      if (!url) continue;
+      const [left, bottom, right, top] = rect;
+      const text = content.items
+        .filter((item) => 'str' in item)
+        .filter(({ transform: [, , , , x, y] }) => x >= left - 1 && x <= right && y >= bottom - 1 && y <= top)
+        .map((item) => item.str)
+        .join('')
+        .trim();
+      if (text) links.set(url, [...(links.get(url) ?? []), text]);
+    }
+  }
+  return [...links].map(([url, text]) => ({ url, text: text.join(' ') }));
+}
+
 /**
  * Collapse the whitespace noise that PDF and HTML extraction leave behind, while
  * keeping one item field per line.

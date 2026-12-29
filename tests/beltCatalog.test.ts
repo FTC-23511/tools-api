@@ -39,7 +39,25 @@ describe('parseBeltSpec', () => {
     });
   });
 
+  // Names from the team's own Amazon orders.
+  it.each<[string, 'GT2' | 'HTD', number, number, number]>([
+    ['uxcell 10pcs 2GT Timing Belt Closed Loop Rubber Belts 172-2GT-6, 6mm Width x 172mm Length, 3D Printer Timing Belt', 'GT2', 2, 172, 10],
+    ['uxcell 10pcs 2GT Timing Belt Closed Loop Rubber Belts 350-2GT-6', 'GT2', 2, 350, 10],
+    ['uxcell 2pcs 2GT Timing Belt Closed Loop Rubber Belts 480-2GT-6, 6mm Width x 480mm Length, 3D Printer Timing Belt', 'GT2', 2, 480, 2],
+    ['MECCANIXITY 5Pcs 320mm GT-2 Timing Belt 6mm Width 2mm Pitch Closed Loop', 'GT2', 2, 320, 5],
+    ['5PCS/Pack Synchronous Belt, 3D Printer Timing Belt GT2-6-440MM Rubber Ring Closed Synchronous Belt 3D Printers Parts', 'GT2', 2, 440, 5],
+    ['84mm-GT2-6 Closed Loop Timing Belt, GT2 Belt Replacement Printer Belt Timing Belt for Laser/Inkjet Printer', 'GT2', 2, 84, 1],
+    ['uxcell 4pcs HTD-3M Rubber Timing Belt 90 Teeth, 270mm Pitch Length x 6mm Width x 2.4mm Height, Closed Loop Pulley Timing Belt', 'HTD', 3, 270, 4],
+    ['uxcell 5pcs HTD-3M Rubber Timing Belt 48 Teeth, 144mm Pitch Length x 6mm Width x 2.4mm Height, Closed Loop Pulley Timing Belt', 'HTD', 3, 144, 5],
+  ])('reads %s', (name, profile, pitchMm, lengthMm, pieces) => {
+    expect(parseBeltSpec(name)).toMatchObject({ profile, pitchMm, lengthMm, widthMm: 6 });
+    expect(
+      readQuantity({ text: name, orderQuantity: 1, orderQuantityStated: true, fromPhoto: false }).suggestedQuantity,
+    ).toBe(pieces);
+  });
+
   it.each([
+    'WINSINN GT2 Timing Belt Pulley 16 Teeth, 5mm Bore, for 10mm Width Belt - Ideal for Robotics (5-Pack)',
     'Timing Belt Idler Pulley for 2mm Pitch GT2, 6mm Width Belt - 4 Pack',
     'Steel Belt-Clamp for 2mm Pitch GT2 Timing Belt - 2 Pack',
     'Ball-Bearing Idler Arm (for 2mm Pitch GT2, 6mm Width Belt)',

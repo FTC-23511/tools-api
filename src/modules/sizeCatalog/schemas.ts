@@ -8,6 +8,7 @@ export const quantityDoubtSchema = z.enum([
   'ORDER_QUANTITY_MISSING',
   'ORDER_QUANTITY_MATCHES_PACK',
   'READ_FROM_PHOTO',
+  'RETURN_STARTED',
 ]);
 
 export const countShape = {

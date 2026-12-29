@@ -1,7 +1,10 @@
 import type { Vendor } from '@prisma/client';
 import { describe, expect, it } from 'vitest';
 import { htmlToText, looksLikeHtml, normalizeWhitespace } from '../src/services/ocr/textExtract.js';
+import { runReceiptExtraction } from '../src/services/ocr/pipeline.js';
 import { getVendorParser } from '../src/services/ocr/vendors/index.js';
+import { detectBrand } from '../src/services/sizeCatalog/source.js';
+import { makeTextPdf } from './helpers/makePdf.js';
 import { parseScrewSpec } from '../src/services/sizeCatalog/screws.js';
 
 /**
@@ -269,6 +272,67 @@ describe('SKUs', () => {
       { sku: 'REV-41-1359-PK100', name: 'M3 x 8mm Hex Cap Screws - 100 Pack', quantity: 2 },
       { sku: 'REV-31-1595', name: 'Control Hub', quantity: 1 },
     ]);
+  });
+});
+
+describe("Amazon's order page as a PDF", () => {
+  const page = [
+    'Order Summary',
+    'Order placed October 9, 2026 Order # 000-0000000-0000000',
+    'Item(s) Subtotal: $15.58',
+    'Estimated tax to be',
+    'collected:',
+    '$1.60',
+    'Grand Total: $17.18',
+    'Return started',
+    'Your refund will be processed when we receive your item.',
+    'uxcell 4pcs HTD-3M Rubber Timing Belt 90 Teeth, 270mm Pitch Length x 6mm',
+    'Width x 2.4mm Height, Closed Loop Pulley Timing Belt',
+    'Sold by: Amadeo City',
+    '$7.59',
+    'Delivered October 12',
+    'Your package was left near the front door or porch.',
+    'GT2 Timing Belt 5Pcs',
+    'Sold by: Arelene',
+    '$7.99',
+  ];
+  const name =
+    'uxcell 4pcs HTD-3M Rubber Timing Belt 90 Teeth, 270mm Pitch Length x 6mm Width x 2.4mm Height, Closed Loop Pulley Timing Belt';
+
+  it('knows what is being returned, and only that', () => {
+    expect(read(page.join('\n')).items.map((i) => [i.name, i.returnStarted])).toEqual([
+      [name, true],
+      ['GT2 Timing Belt 5Pcs', undefined],
+    ]);
+  });
+
+  it("finds each item's product page behind its name", async () => {
+    const url = 'https://www.amazon.com/dp/B0FH55D8X5?ref_=ppx_hzod_title&th=1';
+    const buffer = makeTextPdf(page, [{ url, lines: [9, 10] }, { url: 'https://www.amazon.com/gp/aag/main?x', lines: [11] }]);
+    const { parsed } = await runReceiptExtraction({ kind: 'pdf', buffer, vendor: 'OTHER' }, null);
+    expect(parsed.items.map((i) => [i.name, i.productUrl])).toEqual([
+      [name, 'https://www.amazon.com/dp/B0FH55D8X5'],
+      ['GT2 Timing Belt 5Pcs', undefined],
+    ]);
+  });
+
+  it('goes by who sold an item that has no known brand', () => {
+    const brandOf = (itemText: string) =>
+      detectBrand({ itemText, vendor: 'OTHER', receiptText: page.join('\n') });
+    expect(brandOf('GT2 Timing Belt | Sold by: Arelene | $7.99')).toBe('Arelene');
+    expect(brandOf('uxcell GT2 Timing Belt | Sold by: Amadeo City (seller profile) | $7.99')).toBe('uxcell');
+    expect(brandOf('GT2 Timing Belt | Sold by: Amazon.com Services, Inc | $7.99')).toBeNull();
+  });
+});
+
+describe('purchase dates', () => {
+  it.each([
+    ['Order placed February 10, 2026', '2026-02-10'],
+    ['Date: 8/25/26', '2026-08-25'],
+    // A part number with the shape of a date isn't one.
+    ['Spacer 25-30-12\nOrdered Dec 1st 2026', '2026-12-01'],
+  ])('reads %s as the day that is printed', (line, day) => {
+    expect(read(`${line}\nHub\nQty: 1\n$1.00`).purchasedAt).toBe(`${day}T00:00:00.000Z`);
   });
 });
 

@@ -1,0 +1,9 @@
+{
+  "vendor": "OTHER",
+  "note": "A real order, printed to PDF from Amazon's older Final Details page. This is the PDF's text. The name, address, order number and card number are replaced.",
+  "orderTotal": 11.01,
+  "purchasedAt": "2024-12-29",
+  "items": [
+    { "name": "uxcell 10pcs 2GT Timing Belt Closed Loop Rubber Belts 172-2GT-6, 6mm Width x 172mm Length, 3D Printer Timing Belt", "quantity": 1, "unitPrice": 9.99, "lineTotal": 9.99 }
+  ]
+}

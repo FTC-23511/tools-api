@@ -55,9 +55,9 @@ describe('goBILDA parser', () => {
   it('reads the purchase date', () => {
     expect(parsed!.purchasedAt).toBeDefined();
     const date = new Date(parsed!.purchasedAt!);
-    expect(date.getFullYear()).toBe(2026);
-    expect(date.getMonth()).toBe(0);
-    expect(date.getDate()).toBe(23);
+    expect(date.getUTCFullYear()).toBe(2026);
+    expect(date.getUTCMonth()).toBe(0);
+    expect(date.getUTCDate()).toBe(23);
   });
 });
 
@@ -137,8 +137,7 @@ describe('goBILDA PDF invoice table', () => {
 
   it('reads the "25th" ordinal date and the grand total', () => {
     expect(parsed!.orderTotal).toBe(61.2);
-    expect(new Date(parsed!.purchasedAt!).getMonth()).toBe(7); // August
-    expect(new Date(parsed!.purchasedAt!).getDate()).toBe(25);
+    expect(parsed!.purchasedAt).toBe('2026-08-25T00:00:00.000Z');
   });
 });
 
@@ -231,9 +230,9 @@ describe('REV parser', () => {
 
   it('parses a numeric date', () => {
     const date = new Date(parsed!.purchasedAt!);
-    expect(date.getFullYear()).toBe(2026);
-    expect(date.getMonth()).toBe(1);
-    expect(date.getDate()).toBe(14);
+    expect(date.getUTCFullYear()).toBe(2026);
+    expect(date.getUTCMonth()).toBe(1);
+    expect(date.getUTCDate()).toBe(14);
   });
 });
 

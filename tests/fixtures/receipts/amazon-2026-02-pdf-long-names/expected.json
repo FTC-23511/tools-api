@@ -1,0 +1,10 @@
+{
+  "vendor": "OTHER",
+  "note": "A real order, printed to PDF from Amazon's Order Summary page. This is the PDF's text. The name, address, order number and card number are replaced. The first name takes three lines.",
+  "orderTotal": 35.68,
+  "purchasedAt": "2026-02-12",
+  "items": [
+    { "name": "AmzBoom Fire Extinguisher for Home, Car, Kitchen, and Boat 3-Pack, Portable Extinguishing Aerosol Spray Compact A, B, C, K – Includes Mounting Brackets for Easy Access.", "quantity": 1, "unitPrice": 23.65, "lineTotal": 23.65 },
+    { "name": "uxcell 5pcs HTD-3M Rubber Timing Belt 48 Teeth, 144mm Pitch Length x 6mm Width x 2.4mm Height, Closed Loop Pulley Timing Belt", "quantity": 1, "unitPrice": 8.69, "lineTotal": 8.69 }
+  ]
+}

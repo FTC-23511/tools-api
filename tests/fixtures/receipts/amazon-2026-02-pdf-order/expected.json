@@ -1,0 +1,11 @@
+{
+  "vendor": "OTHER",
+  "note": "A real order, printed to PDF from Amazon's Order Summary page. This is the PDF's text. The name, address, order number and card number are replaced. Long names wrap between any two words, and the count of the second item is the badge on its photo.",
+  "orderTotal": 58.63,
+  "purchasedAt": "2026-02-10",
+  "items": [
+    { "name": "5PCS/Pack Synchronous Belt, 3D Printer Timing Belt GT2-6-440MM Rubber Ring Closed Synchronous Belt 3D Printers Parts", "quantity": 1, "unitPrice": 11.79, "lineTotal": 11.79 },
+    { "name": "uxcell 4pcs HTD-3M Rubber Timing Belt 90 Teeth, 270mm Pitch Length x 6mm Width x 2.4mm Height, Closed Loop Pulley Timing Belt", "quantity": 2, "unitPrice": 7.19, "lineTotal": 14.38 },
+    { "name": "uxcell 2pcs MGN9 300mm Linear Guide Rail with 2pcs MGN9H Sliding Carriage Block Bearing Steel and 2pcs Plastic Mini MGN12 Linear Guide for DIY 3D Printers and CNC Machine, Silver", "quantity": 1, "unitPrice": 26.99, "lineTotal": 26.99 }
+  ]
+}
