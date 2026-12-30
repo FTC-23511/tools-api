@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 #
-# NOTE: this image has not been built yet — Docker is not installed on the
-# machine where it was written. Expect to iterate on first `docker build`.
+# CI builds this image and starts it against a real Postgres (the `image` job in
+# .github/workflows/ci.yml).
 #
 # Debian slim rather than Alpine on purpose: Prisma's query engine links against
 # OpenSSL, and the musl builds are a recurring source of "libssl.so.3 not found"
@@ -44,7 +44,7 @@ COPY prisma ./prisma
 RUN npm ci --omit=dev && npm cache clean --force
 
 # The generated Prisma client lives in node_modules; copy it rather than running
-# `prisma generate` here, since the Prisma CLI is a devDependency.
+# `prisma generate` again here.
 COPY --from=build /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=build /app/dist ./dist
 
@@ -55,4 +55,9 @@ USER node
 # Note: tesseract.js fetches its language data on first use, so the container
 # needs outbound network access (or a pre-warmed *.traineddata volume) before the
 # first receipt upload.
-CMD ["node", "dist/src/server.js"]
+#
+# Migrations run first, over DIRECT_URL. If one fails the server never starts, the
+# health check never passes, and Render keeps the version that was already live.
+# The two settings stop the Prisma CLI from looking for updates on every start.
+ENV CHECKPOINT_DISABLE=1 PRISMA_HIDE_UPDATE_MESSAGE=1
+CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && exec node dist/src/server.js"]

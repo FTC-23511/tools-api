@@ -7,10 +7,17 @@ otherwise take an hour of re-deriving.
 
 ---
 
-## Session update: 2026-12-29, part 2 (branch `beta`, not pushed or deployed)
+## Session update: 2026-12-29, part 2 (went to `main` 2026-12-29)
 
-**Going live needs, in this order:** the three `202612*` migrations, the backend,
-`npx tsx scripts/move-screws.ts` (look at what it prints, then `--apply`), the UI.
+**Deploys now apply migrations themselves.** The container runs `prisma migrate
+deploy` over `DIRECT_URL` before the server starts, so pushing `main` is enough. If
+a migration fails the server never starts and Render keeps the previous version.
+CI's `image` job builds the container and checks both cases. Push the backend and
+wait for Render to finish before pushing the UI.
+
+**Still to run once, by someone with the database login:** `npx tsx
+scripts/move-screws.ts` (look at what it prints, then `--apply`). Until then, goBILDA
+and REV screws that were already in an inventory stay there.
 
 - **Amazon.** Ten of the team's own Amazon PDFs now read exactly right, and four are
   fixtures (redacted). They showed what the reconstructed layout had missed: names
@@ -34,7 +41,7 @@ otherwise take an hour of re-deriving.
 
 ---
 
-## Session update: 2026-12-29 (branch `beta`, not pushed or deployed)
+## Session update: 2026-12-29 (went to `main` 2026-12-29)
 
 **The receipt reader now handles parts and screws in the layouts we know of:**
 goBILDA, REV, Shopify, WooCommerce, Amazon, McMaster-Carr and plain tables. The five per-store parsers are gone. One shared reader
@@ -60,14 +67,14 @@ come in, then checks them against the receipt's own subtotal.
 
 ---
 
-## Session update: 2026-12-24 (branch `beta`, not pushed or deployed)
+## Session update: 2026-12-24 (went to `main` 2026-12-29)
 
 **Belt and screw catalogs, backend only.** `GET /belts` lists a team's belts by
 pitch (2, 3, 5mm) then length. `GET /screws` lists screws by thread, head type,
 then length. Both fill themselves in when a receipt is read, before anyone
 confirms it. Code is in `src/services/sizeCatalog/`.
 
-- **Run the two `20261224*` migrations BEFORE deploying this code.** Receipt
+- **The two `20261224*` migrations have to run before this code** (deploys do that now). Receipt
   reads join the new tables, so without them every receipt request fails. The
   migrations only add tables, so running them early is safe for the old code.
   They have only been run on a throwaway Postgres, never on Supabase.
@@ -875,7 +882,8 @@ latest push made it.
   a throwaway script (`scripts/_tmp-*.ts`, deleted immediately after) before
   being called done — not just typecheck + unit tests. Clean up any test
   team/user/data created this way in the same script.
-- **Migrations run directly against the live Supabase DB** via
+- **Migrations are applied by the deploy** (see the 2026-12-29 update). They can also
+  be run directly against the live Supabase DB via
   `npx prisma migrate dev` (interactive, for genuinely new local changes) or
   `npx prisma migrate deploy` (non-interactive — required when a migration
   needs to be applied without a TTY, e.g. after hand-editing a migration

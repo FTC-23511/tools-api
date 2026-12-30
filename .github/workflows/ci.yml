@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, beta]
   pull_request:
 
 jobs:
@@ -70,3 +70,57 @@ jobs:
           # does not need the datasource to resolve at all).
           DATABASE_URL: postgresql://user:pass@localhost:5432/postgres
           DIRECT_URL: postgresql://user:pass@localhost:5432/postgres
+
+  # Builds the image Render deploys and starts it the way Render does: migrations
+  # first, then the server, within the free plan's memory and CPU.
+  image:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 15
+    env:
+      DB: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v5
+
+      - run: docker build -t tools-api .
+
+      - name: Starts on an empty database, and again with nothing to apply
+        run: |
+          for run in first second; do
+            began=$(date +%s)
+            docker run -d --name "$run" --network host --memory 512m --cpus 0.1 \
+              -e PORT=3000 -e DATABASE_URL="$DB" -e DIRECT_URL="$DB" \
+              -e JWT_SECRET=ci-placeholder-secret-value \
+              -e ENCRYPTION_KEY=ci-placeholder-encryption-key-value tools-api
+            until curl -sf http://127.0.0.1:3000/health > /dev/null; do
+              if [ "$(docker inspect -f '{{.State.Running}}' "$run")" != true ] || [ $(($(date +%s) - began)) -gt 240 ]; then
+                docker logs "$run"; echo "::error::The $run start failed"; exit 1
+              fi
+              sleep 1
+            done
+            echo "The $run start took $(($(date +%s) - began)) seconds"
+            docker logs "$run" 2>&1 | grep -iE 'migration' | tail -3
+            curl -sf --max-time 60 http://127.0.0.1:3000/api/v1/parts > /dev/null
+            docker stop "$run" > /dev/null
+          done
+          applied=$(psql "$DB" -tAc 'select count(*) from _prisma_migrations where finished_at is not null')
+          expected=$(ls -d prisma/migrations/*/ | wc -l)
+          echo "$applied of $expected migrations applied"
+          [ "$applied" = "$expected" ]
+
+      - name: Doesn't start when a migration can't run
+        run: |
+          if timeout 120 docker run --rm --network host -e PORT=3000 -e DATABASE_URL="$DB" \
+            -e DIRECT_URL=postgresql://postgres:wrong@127.0.0.1:1/postgres \
+            -e JWT_SECRET=ci-placeholder-secret-value \
+            -e ENCRYPTION_KEY=ci-placeholder-encryption-key-value tools-api; then
+            echo "::error::The server started without its migrations"; exit 1
+          elif [ $? = 124 ]; then
+            echo "::error::The server kept running without its migrations"; exit 1
+          fi
